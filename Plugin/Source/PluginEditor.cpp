@@ -567,7 +567,7 @@ void FxmeNetAudioProcessorEditor::resized()
     area.removeFromTop (10);
 
     // Server plugins above the chain on the left, the tabs on the right.
-    auto left = area.removeFromLeft (compact ? 170 : 330);
+    auto left = area.removeFromLeft (compact ? 150 : 330);
     area.removeFromLeft (14);
     tabs.setBounds (area);
 
