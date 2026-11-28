@@ -9,11 +9,16 @@ Every plugin in the server's list carries a tag, \tier{0}, \tier{1} or
 \textbf{Tier} & \textbf{What you get}\\
 \midrule
 \endhead
-\tier{2} & The plugin's own editor on the client, with its meters, spectra and other displays showing the server's real signal. The plugin is made for \fxme\ (chapter~\ref{ch:developers}) and installed in the same version on the client.\\
+\tier{2} & The plugin's own editor on the client, with its meters, spectra and other displays showing the server's real signal, and what its editor triggers (a strike, a one-shot button) reaching the server. The plugin is made for \fxme\ (chapter~\ref{ch:developers}) and installed in the same version on the client.\\
 \tier{1} & The plugin's own editor on the client, kept in step with the server's copy. Meters and analysers that read the audio inside the plugin stay empty, since the audio is not on the client.\\
 \tier{0} & Generic controls: a slider per parameter. Used when the plugin is not installed on the client, or is another version.\\
 \bottomrule
 \end{longtable}
+
+In practice, any plugin whose editor has only controls (knobs, sliders,
+buttons, menus, and no meter, spectrum or other display of the audio) loses
+nothing at tier \tier{1}, and needs no change to work with \fxme. Only the
+displays drawn from the audio need a plugin made for \fxme\ (tier \tier{2}).
 
 \section{How the plugin decides}
 
@@ -39,8 +44,10 @@ only in \ui{FxmeNet Instrument}.
 \section{What the local copy does}
 
 For tiers \tier{1} and \tier{2}, the plugin creates a local copy of the
-server's plugin when you first open its editor. This \emph{mirror} never
-processes audio; it only shows the editor. Your changes go to the server,
+server's plugin when you first open its editor. This \emph{mirror} does not
+process audio while the server plays; it only shows the editor. (When the
+chain plays on this computer, the same copy processes the audio:
+section~\ref{sec:local}.) Your changes go to the server,
 and the server's state comes back to the mirror. For a plugin made for
 \fxme, whatever the plugin changes outside its parameters (a preset, a loaded
 file) is copied to the server in full.
@@ -74,6 +81,10 @@ the computer that runs the DAW to have their editors and meters.
     \url{https://github.com/odoare/StairwellToHeaven}
   \item \textbf{AmbiRR2}:
     \url{https://github.com/odoare/AmbiRR2}
+  \item \textbf{ModalDish}, a plate modelled by finite elements, played as
+    an instrument or used as an effect; strikes on its plate in the editor
+    play on the server:
+    \url{https://github.com/odoare/ModalDish}
 \end{itemize}
 
 More about FX-Mechanics: \url{https://fx-mechanics.com}. To make your own

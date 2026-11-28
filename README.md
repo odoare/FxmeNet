@@ -122,6 +122,10 @@ From the most to the least compatible. A plugin installed on the client too
 shows its own editor there, kept in step with the server's copy (tier 1). A
 plugin made for FxmeNet also shows its real meters and analysers (tier 2).
 
+In general, any VST3 plugin whose editor has only controls (knobs, sliders, buttons, menus, and no
+meters, spectra or other displays of the audio) works fully, without modification. The lists below
+are the plugins tried so far.
+
 ### Fully compatible, made for FxmeNet (tier 2)
 
 - [FxmeFX](https://github.com/odoare/FxmeFX): a series of 19 plugins (compressor, equalizer, tube,
@@ -130,6 +134,8 @@ plugin made for FxmeNet also shows its real meters and analysers (tier 2).
   fancy shimmer features (not publicly released yet, coming soon).
 - [AmbiRR2](https://github.com/odoare/AmbiRR2): a virtual room simulator with up to 16 virtual sources
   in space, for physically and sonically correct scenes.
+- [ModalDish](https://github.com/odoare/ModalDish): a plate modelled by finite elements, played as an
+  instrument or used as an effect. Strikes on its plate in the editor play on the server.
 
 More to come.
 
@@ -143,6 +149,10 @@ These plugins send their meters as plugin parameters, so their editors show them
 
 Sound and controls work, but meters, oscilloscopes and spectrum displays stay still, since they are
 drawn from audio the client's copy never processes.
+
+- [IEM Plug-in Suite](https://plugins.iem.at/): the ambisonic plugins work, at any order (choose
+  their channel count in the Parameters tab or on their box in the Routing tab: 16 channels for
+  order 3). The visualisers (EnergyVisualizer and the like) stay still.
 
 ### Instruments (FxmeNet Instrument)
 

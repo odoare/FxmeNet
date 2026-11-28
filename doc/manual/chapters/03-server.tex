@@ -100,8 +100,8 @@ session that is working, it prints one line of figures (the numbers
 below are an example):
 
 \begin{lstlisting}[language={}]
-session 3: 8123 blocks, lost 0, stale 0, from cache 0, queue full 0,
-send errors 0, resets 1 | process 412 us, max 10 s 1180 us, max 2310 us |
+session 3: 8123 blocks, lost 0 (MIDI recovered 0, late notes dropped 0),
+stale 0, from cache 0, queue full 0, send errors 0, resets 1 | process 412 us, max 10 s 1180 us, max 2310 us |
 turnaround max 10 s 1650 us, over 1 block 0, over 2 blocks 0 |
 chain latency 256, telemetry frames 240, parameter changes 12
 \end{lstlisting}
@@ -116,6 +116,8 @@ last interval.
 \endhead
 blocks & Blocks processed.\\
 lost & Blocks that never arrived in time: the server skipped them (the client conceals them).\\
+MIDI recovered & Lost blocks whose MIDI came with a later block (\ui{FxmeNet Instrument}, section~\ref{sec:instrument}).\\
+late notes dropped & Notes that would have started more than a block late, skipped.\\
 stale & Late blocks too old to answer, dropped.\\
 from cache & Duplicate requests answered from the server's cache of recent replies.\\
 queue full & Requests refused because the session could not keep up.\\

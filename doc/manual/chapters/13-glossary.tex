@@ -7,14 +7,20 @@
   \item[Block] A group of N samples sent to the server and returned.
   \item[Budget (D)] The number of blocks of time a reply has to come back.
   \item[Chain] The plugins of a session, in processing order.
-  \item[Client] The \ui{FxmeNet} plugin in the DAW.
+  \item[Client] The \ui{FxmeNet} or \ui{FxmeNet Instrument} plugin in the
+    DAW.
   \item[Concealed block] A block whose reply was late, replaced by a short
     fade to silence and back.
   \item[Control channel] The TCP connection that carries plugin lists,
     parameters and state.
   \item[Discovery] The broadcast that lets \ui{Find} locate servers.
-  \item[Mirror] The local copy of a server plugin that shows its editor and
-    never processes audio.
+  \item[Event] Something a plugin's editor triggers that is neither a
+    parameter nor state (a strike), sent to its copy on the server.
+  \item[Local play] The chain processed on the DAW's computer, by the local
+    copies of its plugins (\ui{Processing}: \ui{Local}, or \ui{Auto} while
+    the server is lost).
+  \item[Mirror] The local copy of a server plugin that shows its editor; it
+    processes audio only in local play.
   \item[Monitor] A connection that watches a server without a session
     (\cmd{fxmenet-top}).
   \item[Pin] The place where a connection joins a plugin's input or output

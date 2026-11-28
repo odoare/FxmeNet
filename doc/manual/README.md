@@ -58,8 +58,9 @@ folder). They are copied beside the HTML pages by `make html`.
 - The final FxmeNet compatible mark (chapter 9): the two logos in `doc` are
   drafts, the JPEG has an opaque background; a transparent PNG and an SVG
   are needed, with the conditions of use.
-- Installation: release packages, where the plugin and server go on each
-  system, signing and notarization on macOS, the server as a service.
+- Installation: the release packages are described (chapter 2); still to
+  do: signing and notarization on macOS, the server as a service (the
+  systemd example of chapter 3 is untested), the AU.
 - Check every statement marked `[TODO]`, and have someone who has not used
   FxmeNet follow chapter 2.
 - Nicer page names for the site, and a search box or a site menu, if wanted.

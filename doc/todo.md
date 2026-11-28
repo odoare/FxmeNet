@@ -5,9 +5,9 @@ Numbered items keep their number when they move to `done.md`. Phases refer to
 
 ## Phase 0: spikes
 
-2. Spike 2, remaining: the side channel works on Linux (Phase 1); run the
-   loopback harness on Windows and macOS (the `INetPlugin` layout and
-   `__stdcall` convention are the part to confirm there).
+2. Spike 2, remaining: the side channel works on Linux (Phase 1) and on
+   Windows (tested by the user 2026-11-28); run the loopback harness on
+   macOS.
 12. Not FxmeNet's code, to report to AmbiRR2: when `isNonRealtime()`, wait for
     the image-source recompute instead of processing with stale taps, so
     offline bounces are deterministic.

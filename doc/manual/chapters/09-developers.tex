@@ -1,10 +1,11 @@
 \chapter{For plugin developers}
 \label{ch:developers}
 
-\fxme\ runs any VST3 effect. A plugin can also be made \emph{\fxme-aware}, and
-then it gets tier \tier{2} (chapter~\ref{ch:tiers}): its editor on the
-client shows the live meters, spectra and values of the copy that runs on
-the server. This chapter summarises what that takes. The reference is the
+\fxme\ runs any VST3 effect or instrument. A plugin can also be made
+\emph{\fxme-aware}, and then it gets tier \tier{2} (chapter~\ref{ch:tiers}):
+its editor on the client shows the live meters, spectra and values of the
+copy that runs on the server, and what the editor triggers reaches that
+copy. This chapter summarises what that takes. The reference is the
 file \file{fxmenet-howto.md} of FxmeTools, with the demonstration plugin
 \file{Examples/GainPan} in the \fxme\ source.
 
@@ -29,6 +30,13 @@ does not change. Outside \fxme\ the plugin behaves exactly as before.
   \item Skip the work that only feeds the DSP when the plugin is a mirror.
   \item Call \texttt{notifyStateChanged()} when state that is not a parameter
     changes (a loaded file, for example).
+  \item Send what the editor triggers that is neither a parameter nor state
+    (a click that strikes, a button that fires a one-shot) with
+    \texttt{postEvent (data, size)}. In a mirror it queues the bytes for the
+    source and returns true; elsewhere it returns false, and the editor does
+    what it did before. The source receives them in \texttt{onEvent}, on a
+    host thread (not the audio thread). This needs FxmeTools' ABI 2 on both
+    sides.
 \end{enumerate}
 
 \begin{lstlisting}[style=fxcode]
@@ -66,8 +74,9 @@ a read-and-reset function & \texttt{addPeak (name, function)}\\
 
 The \fxme\ source includes a test tool, \cmd{FxmeNetLoopback}, which loads
 your plugin twice in one process, as source and mirror, and pumps the
-telemetry between them. Both editors appear side by side; the mirror's
-meters must follow the source's.
+telemetry between them, and the events the other way. Both editors appear
+side by side; the mirror's meters must follow the source's, and what you
+trigger in the mirror's editor must act on the source.
 
 \begin{lstlisting}
 FxmeNetLoopback path/to/MyPlugin.vst3

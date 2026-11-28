@@ -165,6 +165,10 @@ BinauralDecoder: 16 inputs from the model, 36 after the change, the
 routing box with 36 inputs. Not tried yet in a DAW: the two selectors,
 AmbiRR2 into the decoder, Local.
 
+Phase 3 (docs) done 2026-11-28: protocol.md, the manual (Parameters tab,
+routing chapter), the README (the IEM plugins tried by the user: they work
+at any order, their visualisers stay still, as tier 1).
+
 Each ends usable; the user tests and commits between them.
 
 1. **Server and protocol.** The widths tested at load, in SLOT_READY;

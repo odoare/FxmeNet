@@ -31,7 +31,8 @@ From top to bottom:
 Type the server's address (a name or an IP address, with \cmd{:port} if it
 does not use the default) or press \ui{Find} and choose a server from the
 list that appears. \ui{Connect} opens the session. While the plugin is not
-connected, the audio passes through untouched. The plugin remembers the last
+connected, the track is silent (a missing server must not go unnoticed in a
+mix), unless the chain plays locally (section~\ref{sec:local}). The plugin remembers the last
 server you used, on this computer, and connects again when you reopen a
 project.
 
@@ -64,7 +65,7 @@ the list:
 
 \begin{description}
   \item[Up, Down] Move the selected plugin in the chain.
-  \item[Bypass] Bypass the selected plugin, on the server.
+  \item[Bypass] Bypass the selected plugin, wherever the chain plays.
   \item[Remove] Remove it. The state of the plugin is lost.
 \end{description}
 
@@ -142,6 +143,9 @@ The \ui{Settings} tab has four parts.
   \item[Stream.] \ui{Block size N} and \ui{Network budget D}, with the latency
     they give (chapter~\ref{ch:performance}), and \ui{Processing}: where the
     chain plays, \ui{Server}, \ui{Local} or \ui{Auto} (section~\ref{sec:local}).
+    In \ui{Auto}, the options \ui{Local copies loaded in advance} and
+    \ui{Back to the server by itself}, and the button \ui{Back to the
+    server}.
   \item[Transport.] \ui{Silence in-flight audio at reset}: when the DAW restarts
     playback or jumps, drop the audio still on its way back from the server,
     so you hear silence for the length of the latency (as a local plugin
@@ -274,4 +278,4 @@ playing here go to the server first. A note held across a switch is cut.
 
 A project that uses \fxme\ needs the server to be reachable and to have the
 same plugins installed. If a plugin is missing on the server, its row in the
-chain shows an error and the audio is not processed by it. The audio goes through that position of the chain unchanged, as if the plugin were bypassed, and the rest of the chain keeps working. A future release will let you optionally compute the chain locally on the client when the server is not available.
+chain shows an error and the audio is not processed by it. The audio goes through that position of the chain unchanged, as if the plugin were bypassed, and the rest of the chain keeps working. Without the server, the chain can play on the client with its own plugins (section~\ref{sec:local}).

@@ -25,8 +25,9 @@ different operating system than the DAW.
 \fxme\ has two parts.
 
 \begin{itemize}
-  \item The \textbf{client} is the \ui{FxmeNet} plugin (VST3 and AU), loaded
-    in the DAW. It has the editor you work with.
+  \item The \textbf{client} is the \ui{FxmeNet} plugin, or \ui{FxmeNet
+    Instrument} for instruments (VST3, and AU on macOS), loaded in the DAW.
+    It has the editor you work with.
   \item The \textbf{server} is \cmd{fxmenet-server}. It loads the VST3
     plugins you ask for and processes the audio.
 \end{itemize}
@@ -106,6 +107,10 @@ chapter~\ref{ch:tiers}.
     server. For their own editors on the client, install the same version
     there too.
 \end{description}
+
+The chain can also play on the DAW's computer, with the plugins installed
+there: when you work away from the server, or as a fallback while it is
+lost (section~\ref{sec:local}).
 
 \section{Terms used in this manual}
 
