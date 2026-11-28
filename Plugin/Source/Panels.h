@@ -47,6 +47,11 @@ public:
     /** Shows `slot` (null: nothing selected). Message thread, from the timer. */
     void refresh (const client::SlotModel* slot);
 
+    /** Moves the plugin's editor's children out and back, so that a native
+        editor window (VST3) follows a move of the panel's parents: it is
+        placed again only when its own component moves. */
+    void nudgeEditor();
+
     /** Deletes the plugin editor if it shows `slotId` (0: whichever): its
         shadow is about to go. */
     void dropPluginEditor (std::uint32_t slotId = 0);
@@ -167,8 +172,8 @@ private:
 
     FxmeNetAudioProcessor& processor;
     juce::ComboBox blockBox, budgetBox, processingBox;
-    juce::ToggleButton autoReturnButton { "Back to the server by itself" };
-    juce::ToggleButton preloadButton { "Local copies loaded in advance" };
+    juce::TextButton autoReturnButton { "Back to the server by itself" };
+    juce::TextButton preloadButton { "Local copies loaded in advance" };
     juce::TextButton backButton { "Back to the server" };
     juce::TextButton rescanButton { "Rescan" }, fullRescanButton { "Full rescan" }, foldersButton { "Folders..." };
     juce::TextButton flushButton { "Silence in-flight audio at reset" }, logButton { "Log transport events" };

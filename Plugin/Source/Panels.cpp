@@ -499,6 +499,21 @@ void ParameterPanel::showGeneric (const client::SlotModel* slot)
                 rows[i]->update (client::ClientEngine::currentValue (*slot, slot->info.params[rowParams[i]]));
 }
 
+void ParameterPanel::nudgeEditor()
+{
+    if (pluginEditor == nullptr)
+        return;
+    // JUCE's hosted VST3 editor holds the native window in a child
+    // (XEmbedComponent on Linux) that is placed again only when it moves
+    // within its own parent: move each child out and back.
+    for (auto* child : pluginEditor->getChildren())
+    {
+        const auto p = child->getPosition();
+        child->setTopLeftPosition (p.translated (1, 0));
+        child->setTopLeftPosition (p);
+    }
+}
+
 void ParameterPanel::componentMovedOrResized (juce::Component& c, bool, bool wasResized)
 {
     if (&c == pluginEditor.get() && wasResized && onWantsSize)
@@ -794,6 +809,11 @@ SettingsPanel::SettingsPanel (FxmeNetAudioProcessor& p) : processor (p)
     };
     addAndMakeVisible (processingBox);
 
+    for (auto* b : { &preloadButton, &autoReturnButton })
+    {
+        styleButton (*b);
+        b->setClickingTogglesState (true);
+    }
     preloadButton.setTooltip (tips::preload);
     preloadButton.onClick = [this] { processor.setPreloadCopies (preloadButton.getToggleState()); };
     addChildComponent (preloadButton);
@@ -1039,6 +1059,7 @@ void SettingsPanel::resized()
     processingBox.setBounds (row.removeFromLeft (130));
     row.removeFromLeft (12);
     backButton.setBounds (row.removeFromLeft (150));
+    r.removeFromTop (6);
     row = r.removeFromTop (24);   // Auto's options
     row.removeFromLeft (120);
     autoReturnButton.setBounds (row.removeFromLeft (220));

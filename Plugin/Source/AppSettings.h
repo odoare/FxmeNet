@@ -54,6 +54,22 @@ inline void setUiTooltips (bool on)
     }
 }
 
+/** Whether the plugin lists are narrowed to the names (off by default). */
+inline bool getCompactLists()
+{
+    auto* s = appProperties().getUserSettings();
+    return s != nullptr && s->getBoolValue ("compactLists", false);
+}
+
+inline void setCompactLists (bool on)
+{
+    if (auto* s = appProperties().getUserSettings())
+    {
+        s->setValue ("compactLists", on);
+        s->saveIfNeeded();
+    }
+}
+
 /** The last server connected to ("host:port"), offered to new instances. */
 inline juce::String getLastServer()
 {

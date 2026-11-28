@@ -91,6 +91,15 @@ FxmeNetAudioProcessorEditor::FxmeNetAudioProcessorEditor (FxmeNetAudioProcessor&
     filterBox.onReturnKey = [this] { addSelected(); };
     addAndMakeVisible (filterBox);
 
+    styleButton (compactButton);
+    compactButton.setTooltip (tips::compactLists);
+    compactButton.onClick = [this]
+    {
+        fxmenet::plugin::setCompactLists (! compact);
+        setCompact (! compact);
+    };
+    addAndMakeVisible (compactButton);
+
     addButton.setTooltip (tips::add);
     addButton.onClick = [this] { addSelected(); };
     upButton.setTooltip (tips::moveUp);
@@ -142,6 +151,7 @@ FxmeNetAudioProcessorEditor::FxmeNetAudioProcessorEditor (FxmeNetAudioProcessor&
     addAndMakeVisible (tabs);
 
     setSize (theme::width, theme::height);
+    setCompact (fxmenet::plugin::getCompactLists());
     timerCallback();
     startTimerHz (10);
 }
@@ -257,7 +267,7 @@ void FxmeNetAudioProcessorEditor::refreshCatalog()
     shownFilter = filter;
     catalog = std::move (latest);
 
-    // Every word of the filter must be in the name.
+    // Every word of the filter must be in the name or the vendor.
     const auto words = juce::StringArray::fromTokens (filter, " ", "");
     std::vector<fxmenet::plugin::LocalMatch> matches;
     matches.reserve (catalog.size());
@@ -275,6 +285,7 @@ void FxmeNetAudioProcessorEditor::refreshCatalog()
         bool keep = true;
         for (auto& w : words)   // a script: its path or its description
             keep = keep && (catalog[i].name.containsIgnoreCase (w)
+                            || catalog[i].vendor.containsIgnoreCase (w)
                             || (script && catalog[i].category.containsIgnoreCase (w)));
         if (keep)
             shown.push_back ((int) i);
@@ -506,6 +517,11 @@ void FxmeNetAudioProcessorEditor::RowList::paintListBoxItem (int row, juce::Grap
     auto area = juce::Rectangle<int> (0, 0, width, height).reduced (8, 0);
     g.setFont (juce::Font (juce::FontOptions (13.0f)));
     g.setColour (r.colour);
+    if (compact)
+    {
+        g.drawText (r.text, area, juce::Justification::centredLeft, true);
+        return;
+    }
     g.drawText (r.text, area.removeFromLeft (width / 2), juce::Justification::centredLeft, true);
     g.setFont (juce::Font (juce::FontOptions (11.5f)));
     g.setColour (theme::dimText);
@@ -521,7 +537,8 @@ void FxmeNetAudioProcessorEditor::paint (juce::Graphics& g)
     auto title = catalogTitle;
     g.drawText (processor.isPlayingLocal() ? "LOCAL PLUGINS" : "SERVER PLUGINS",
                 title.removeFromLeft (110), juce::Justification::centredLeft);
-    g.drawText (catalogCount, title.withTrimmedRight (filterBox.getWidth() + 8), juce::Justification::centredRight);
+    if (! compact)
+        g.drawText (catalogCount, title.withTrimmedRight (filterBox.getWidth() + 8), juce::Justification::centredRight);
     g.drawText ("CHAIN", chainTitle, juce::Justification::centredLeft);
     g.drawText (statsLine, statsArea, juce::Justification::centredLeft, true);
 
@@ -550,7 +567,7 @@ void FxmeNetAudioProcessorEditor::resized()
     area.removeFromTop (10);
 
     // Server plugins above the chain on the left, the tabs on the right.
-    auto left = area.removeFromLeft (330);
+    auto left = area.removeFromLeft (compact ? 170 : 330);
     area.removeFromLeft (14);
     tabs.setBounds (area);
 
@@ -558,21 +575,49 @@ void FxmeNetAudioProcessorEditor::resized()
     left.removeFromTop (10);
 
     catalogTitle = top.removeFromTop (22);
-    filterBox.setBounds (catalogTitle.withTrimmedLeft (catalogTitle.getWidth() - 140).withTrimmedBottom (2));
+    const int filterWidth = juce::jmin (140, catalogTitle.getWidth() - 106);
+    filterBox.setBounds (catalogTitle.withTrimmedLeft (catalogTitle.getWidth() - filterWidth).withTrimmedBottom (2));
     addButton.setBounds (top.removeFromBottom (26).removeFromRight (80));
     top.removeFromBottom (6);
     catalogList.setBounds (top);
 
     chainTitle = left.removeFromTop (18);
-    auto buttons = left.removeFromBottom (26);
+    compactButton.setBounds (chainTitle.removeFromRight (26).withTrimmedBottom (2));
+    // Narrowed: the four buttons on two rows.
+    auto buttons = left.removeFromBottom (compact ? 2 * 26 + 6 : 26);
     left.removeFromBottom (6);
     chainList.setBounds (left);
-    const int w = (buttons.getWidth() - 3 * 6) / 4;
+    const int perRow = compact ? 2 : 4;
+    const int w = (buttons.getWidth() - (perRow - 1) * 6) / perRow;
+    auto line = buttons.removeFromTop (26);
+    int placed = 0;
     for (auto* b : { &upButton, &downButton, &bypassButton, &removeButton })
     {
-        b->setBounds (buttons.removeFromLeft (w));
-        buttons.removeFromLeft (6);
+        if (placed++ == perRow)
+        {
+            buttons.removeFromTop (6);
+            line = buttons.removeFromTop (26);
+        }
+        b->setBounds (line.removeFromLeft (w));
+        line.removeFromLeft (6);
     }
+
+    // The tabs may have moved (lists narrowed or widened): the plugin's
+    // native editor window must follow.
+    parameterPanel.nudgeEditor();
+}
+
+void FxmeNetAudioProcessorEditor::setCompact (bool on)
+{
+    compact = on;
+    catalogRows.compact = chainRows.compact = on;
+    compactButton.setButtonText (on ? ">>" : "<<");
+    resized();
+    catalogList.repaint();
+    chainList.repaint();
+    repaint();
+    if (editorW > 0 && editorH > 0)
+        fitToPluginEditor (editorW, editorH);   // the tabs' new width
 }
 
 //==============================================================================
@@ -584,6 +629,8 @@ void FxmeNetAudioProcessorEditor::styleButton (juce::TextButton& b)
 
 void FxmeNetAudioProcessorEditor::fitToPluginEditor (int w, int h)
 {
+    editorW = w;
+    editorH = h;
     if (w <= 0 || h <= 0)
     {
         if (getWidth() != theme::width || getHeight() != theme::height)

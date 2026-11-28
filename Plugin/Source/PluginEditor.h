@@ -51,6 +51,7 @@ private:
         };
 
         std::vector<Row> rows;
+        bool compact = false;   ///< the name only (narrowed lists)
         std::function<void (int)> onDoubleClick;
 
         int getNumRows() override   { return (int) rows.size(); }
@@ -84,6 +85,10 @@ private:
     /** The window's size for a plugin editor of w x h in the Parameters
         tab (0, 0: none, the default size). */
     void fitToPluginEditor (int w, int h);
+    int editorW = 0, editorH = 0;   ///< the plugin editor's size last asked for
+
+    /** Narrows or widens the plugin lists (saved for this computer). */
+    void setCompact (bool);
 
     /** "T0", "T1", "T2" or "?" (local scan not done), and its colour. */
     static juce::String tierTag (const fxmenet::plugin::LocalMatch&);
@@ -107,6 +112,8 @@ private:
     juce::TextEditor filterBox;
     juce::TextButton addButton { "Add" };
     juce::TextButton upButton { "Up" }, downButton { "Down" }, bypassButton { "Bypass" }, removeButton { "Remove" };
+    juce::TextButton compactButton;
+    bool compact = false;
 
     fxmenet::plugin::ParameterPanel parameterPanel { processor };
     fxmenet::plugin::MappingPanel mappingPanel { processor };
