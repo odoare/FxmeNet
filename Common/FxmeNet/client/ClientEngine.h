@@ -1370,15 +1370,22 @@ private:
 
         if (! configure (hostName) || ! syncChain (welcome.resumed))
             return;
-        setStatus (Status::ready, "Connected to " + welcome.serverName + (welcome.resumed ? " (resumed)" : ""));
+        const auto connectedText = "Connected to " + welcome.serverName;
+        setStatus (Status::ready, connectedText + (welcome.resumed ? " (resumed)" : ""));
 
         auto lastPing = juce::Time::getMillisecondCounter() - (juce::uint32) pingMs;
         while (! threadShouldExit() && servedVersion == currentTargetVersion())
         {
             if (reconfigureRequested.exchange (false) && ! configure (hostName))
                 return;
-            if (isDirty() && ! syncChain (false))
-                return;
+            if (isDirty())
+            {
+                // The chain replaced or changed while connected (a project
+                // or chain file loaded): rebuilt, then ready again.
+                if (! syncChain (false))
+                    return;
+                setStatus (Status::ready, connectedText);
+            }
 
             const auto now = juce::Time::getMillisecondCounter();
             if (now - lastPing >= (juce::uint32) pingMs)

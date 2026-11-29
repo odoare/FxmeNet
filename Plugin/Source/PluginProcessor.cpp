@@ -1218,7 +1218,59 @@ bool FxmeNetAudioProcessor::importReaperChain (const juce::File& file, juce::Str
         const auto label = juce::String (p.label());
         if (p.kind == reaper::Plugin::Kind::js)
         {
-            notes.add (label + ": JSFX scripts in REAPER chains are not read yet; left out");
+            // The script by REAPER's path under Effects (with or without
+            // its .jsfx), in the scanned folders, else in REAPER's own.
+            const juce::String path (p.fileName);
+            std::optional<fxmenet::jsfx::Script> script;
+            for (auto& s : jsfxLibrary->getScripts())
+                if (s.path == path || s.path == path + ".jsfx")
+                    script = s;
+            if (! script.has_value())
+            {
+                const auto reaperFolder = fxmenet::jsfx::getReaperEffectsFolder();
+                for (const auto& candidate : { path, path + ".jsfx" })
+                    if (reaperFolder.getChildFile (candidate).existsAsFile())
+                        script = fxmenet::jsfx::Script { reaperFolder, candidate, {} };
+            }
+            if (! script.has_value())
+            {
+                notes.add (label + ": this JSFX script is not on this computer; left out");
+                continue;
+            }
+
+            fxmenet::jsfx::Bundle bundle;
+            fxmenet::jsfx::BundleBuilder builder (script->effectsFolder);
+            builder.convertAudio = fxmenet::jsfx::convertAudioForJsfx;
+            juce::String buildError;
+            if (! builder.build (script->path, bundle, buildError, nullptr))
+            {
+                notes.add (label + ": " + buildError + "; left out");
+                continue;
+            }
+            fxmenet::jsfx::SlotState jsState;
+            jsState.bundle = std::move (bundle);
+            jsState.sliders = p.jsState;            // the same text sx_saveState writes
+            jsState.serialized = p.serialized;      // what @serialize wrote, as REAPER keeps it
+            const auto state = fxmenet::jsfx::encode (jsState);
+
+            auto* e = root.createNewChildElement ("SLOT");
+            e->setAttribute ("id", (int) id);
+            e->setAttribute ("uid", fxmenet::control::json::hex32 (fxmenet::jsfx::jsfxUid));
+            e->setAttribute ("name", script->path);
+            e->setAttribute ("vendor", fxmenet::jsfx::jsfxVendor);
+            e->setAttribute ("bypassed", p.bypassed);
+            e->setAttribute ("state", juce::Base64::toBase64 (state.data(), state.size()));
+            if (p.offline)
+                notes.add (label + " was offline in REAPER: loaded here");
+            if (! p.ignored.empty())
+            {
+                juce::StringArray what;
+                for (auto& w : p.ignored)
+                    what.add (w);
+                notes.add (label + ": REAPER settings not kept (" + what.joinIntoString (", ") + ")");
+            }
+            pending.slots.push_back ({ id, p });
+            ++id;
             continue;
         }
         if (p.kind != reaper::Plugin::Kind::vst3)

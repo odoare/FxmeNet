@@ -178,7 +178,19 @@ FXChains folder when found); `importReaperChain` builds the slots
 through), and `applyPendingImport` sets the routing once every slot's
 buses are known (loaded, or failed); a report, then the routing notes.
 JSFX and other plugin kinds are reported and left out (phase 3 for
-JSFX). Not built or tried yet.
+JSFX). Tried by the user in REAPER (2026-11-29): works.
+
+Phase 3 written (2026-11-29). A `<JS` entry: the script found by REAPER's
+path (with or without `.jsfx`) in the scanned JSFX folders, else in
+REAPER's Effects folder, packed as when added from the list; its sliders'
+line goes as it is into the slot's state (it is what our engine's
+`sx_saveState` writes: the same code as REAPER's, 64 values, `-` for none,
+then the preset), and `JS_SER` as the @serialize data. A plugin saved
+without a pin header (a JS entry, as far as seen) is routed as REAPER's
+default, pin i on channel i; a JS entry's `<JS_PINMAP` (found on
+doc/chain3.RfxChain, made by the user) gives its pins otherwise, read as
+the VST header's masks. To check in REAPER: whether `JS_SER` restores as
+expected (a script with @serialize data).
 
 Each ends usable; the user tests and commits between them.
 

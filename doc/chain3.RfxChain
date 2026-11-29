@@ -1,0 +1,21 @@
+BYPASS 0 0
+<JS sstillwell/3x3 ""
+  0 0 0 0 0 0 240 2400 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+>
+FXID {56DB87CB-9650-7940-E902-0B1E3954E10B}
+WAK 0 0
+BYPASS 0 0
+<JS IX/StereoPhaseInvert ""
+  0 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+>
+FXID {DA0017B6-2112-0F41-69FD-2BD7BD4E1235}
+WAK 0 0
+BYPASS 0 0
+<JS guitar/chorus ""
+  15 1 0.5 0.7 -6 -6 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+>
+<JS_PINMAP
+  6AMAABQAAADoAwAAAgAAAAEAAAABAAAAAAAAABwAAADoAwAAAgAAAAIAAAABAAAAAAAAAAIAAAAAAAAA
+>
+FXID {CAB3A5CE-87D6-ADE8-730E-D37B52BCA130}
+WAK 0 0

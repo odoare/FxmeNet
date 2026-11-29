@@ -172,7 +172,7 @@ struct Plugin
     std::vector<std::uint8_t> component, controller;    ///< VST3: IComponent and IEditController states
     std::vector<std::uint8_t> vstChunk;                 ///< VST2: the plugin's chunk (not hosted)
 
-    std::vector<std::string> sliders;                   ///< JS: the 64 slider values ("-": none)
+    std::string jsState;                                ///< JS: the sliders' line, as sx_saveState writes it (64 values, "-": none, then the preset)
     std::vector<std::uint8_t> serialized;               ///< JS: @serialize data (JS_SER)
 
     std::string presetName;
@@ -372,6 +372,45 @@ namespace detail
         return true;
     }
 
+    /** A JS entry's <JS_PINMAP: int32 1000, then for the inputs and the
+        outputs: int32 size, then { int32 1000, int32 words per mask (2: 64
+        channels), int32 pins, the masks }. Found 2026-11-29 on
+        doc/chain3.RfxChain (guitar/chorus: 1 input on channel 1, 2 outputs
+        on channels 1 and 2). Channels above 64 are not read. */
+    inline bool readJsPinMap (const Block& block, Plugin& p)
+    {
+        std::vector<std::uint8_t> b;
+        for (auto& l : block.lines)
+        {
+            const auto part = base64Decode (l);
+            b.insert (b.end(), part.begin(), part.end());
+        }
+        if (u32 (b, 0) != 1000)
+            return false;
+        std::size_t at = 4;
+        std::vector<std::uint64_t> sides[2];
+        for (auto& pins : sides)
+        {
+            const std::size_t size = u32 (b, at);
+            const std::size_t start = at + 4;
+            if (start + size > b.size() || size < 12 || u32 (b, start) != 1000)
+                return false;
+            const std::size_t words = u32 (b, start + 4), count = u32 (b, start + 8);
+            if (words == 0 || 12 + count * words * 4 > size)
+                return false;
+            for (std::size_t k = 0; k < count; ++k)
+            {
+                const auto first = start + 12 + k * words * 4;
+                pins.push_back (words >= 2 ? u64 (b, first) : (std::uint64_t) u32 (b, first));
+            }
+            at = start + size;
+        }
+        p.inputPins = std::move (sides[0]);
+        p.outputPins = std::move (sides[1]);
+        p.hasPins = true;
+        return true;
+    }
+
     inline void addIgnored (Plugin& p, const std::string& what)
     {
         if (std::find (p.ignored.begin(), p.ignored.end(), what) == p.ignored.end())
@@ -443,7 +482,12 @@ inline bool parse (const std::string& text, Chain& chain, std::string& error)
                 if (h.size() > 2) current->alias = h[2];
                 current->name = current->fileName;
                 if (! item.block.lines.empty())
-                    current->sliders = tokens (item.block.lines[0]);
+                    current->jsState = item.block.lines[0];
+            }
+            else if (tag == "JS_PINMAP")
+            {
+                if (! readJsPinMap (item.block, *current))
+                    addIgnored (*current, tag + " (not understood)");
             }
             else if (tag == "JS_SER")
             {
@@ -543,17 +587,40 @@ inline std::vector<chain::ManualInput> toRouting (const std::vector<MappedSlot>&
         return out;
     };
 
+    std::vector<Plugin> identities;   // plugins saved without a pin header
+    identities.reserve (slots.size());
     for (auto& slot : slots)
     {
         const auto* p = slot.pins;
-        if (p == nullptr || ! p->hasPins)
+        if (p == nullptr)
             continue;
         const auto& box = slot.box;
+        if (! p->hasPins)
+        {
+            // No pin connector saved (a JS entry without <JS_PINMAP):
+            // REAPER's default, pin i on channel i.
+            identities.push_back (*p);
+            auto& q = identities.back();
+            for (int i = 0; i < box.numInputs(); ++i)
+                q.inputPins.push_back (i < 64 ? (std::uint64_t) 1 << i : 0);
+            for (int o = 0; o < box.numOutputs(); ++o)
+                q.outputPins.push_back (o < 64 ? (std::uint64_t) 1 << o : 0);
+            q.hasPins = true;
+            p = &q;
+        }
         const auto label = p->label();
 
-        if ((int) p->inputPins.size() != box.numInputs() || (int) p->outputPins.size() != box.numOutputs())
-            notes.push_back (label + ": REAPER saw " + std::to_string (p->inputPins.size()) + " in / "
-                             + std::to_string (p->outputPins.size()) + " out pins, FxmeNet "
+        // Pins REAPER connected that FxmeNet does not have are lost: said.
+        // (FxmeNet's extra inputs are left unconnected below, as REAPER has
+        // nothing on them; its extra outputs feed nothing.)
+        bool lost = false;
+        for (std::size_t i = (std::size_t) std::max (0, box.numInputs()); i < p->inputPins.size(); ++i)
+            lost = lost || p->inputPins[i] != 0;
+        for (std::size_t o = (std::size_t) std::max (0, box.numOutputs()); o < p->outputPins.size(); ++o)
+            lost = lost || p->outputPins[o] != 0;
+        if (lost)
+            notes.push_back (label + ": REAPER connected " + std::to_string (p->inputPins.size()) + " in / "
+                             + std::to_string (p->outputPins.size()) + " out pins, FxmeNet has "
                              + std::to_string (box.numInputs()) + " / " + std::to_string (box.numOutputs())
                              + ": the pins in common are connected");
         if (width < 64)
@@ -569,6 +636,8 @@ inline std::vector<chain::ManualInput> toRouting (const std::vector<MappedSlot>&
                 sources.insert (holders[(std::size_t) c].begin(), holders[(std::size_t) c].end());
             wanted.push_back ({ { box.id, i }, std::vector<Pin> (sources.begin(), sources.end()) });
         }
+        for (int i = ins; i < box.numInputs(); ++i)
+            wanted.push_back ({ { box.id, i }, {} });   // no such pin in REAPER: nothing on it
 
         // Several pins written to one channel are summed; a written channel
         // is replaced.

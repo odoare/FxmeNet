@@ -20,8 +20,25 @@ tag has no section here (`.github/changelog-notes.sh`).
   counts and bypass, JSFX scripts with their files, the routing with its
   options, and the automation mapping; the stream settings, the server and
   *Processing* stay the instance's. Files go to `Documents/FxmeNet Chains` by
-  default, and the last folder used is remembered. Reading and writing
-  REAPER's `.RfxChain` will follow (doc/chain-files-plan.md).
+  default, and the last folder used is remembered.
+- **Importing REAPER FX chains.** *File*, *Import REAPER chain...* replaces
+  the chain with a `.RfxChain` file's (REAPER's FXChains folder is offered
+  when found):
+  - VST3 plugins with their settings and bypass, found by their id on the
+    server (or on this computer in Local); one that is missing stays in the
+    chain, passed through;
+  - JSFX scripts, from the JSFX folders or REAPER's Effects folder, with
+    their sliders and saved data;
+  - REAPER's pin connector (VST3 pin headers and JSFX pin maps) as routing,
+    applied once the plugins are loaded: only the pins that differ from the
+    default routing become manual (a plain serial chain stays on the
+    default), sidechains included;
+  - a report of what is left out: VST2, AU and CLAP plugins, REAPER's
+    modulation, wet amount and other settings, connections to pins FxmeNet
+    does not have.
+  Writing `.RfxChain` files will follow (doc/chain-files-plan.md).
+- `FxmeNetReaperTests`: REAPER chain files read on three chains saved by
+  REAPER (`doc/chain1` to `chain3.RfxChain`).
 - **Narrower plugin lists.** The *<<* button, right of the CHAIN title,
   narrows the server's plugins and the chain to the plugins' names, leaving
   more room to the tabs (*>>* widens them again; kept on this computer).
@@ -46,6 +63,9 @@ tag has no section here (`.github/changelog-notes.sh`).
   server.
 - A plugin's own editor (VST3) stayed in place when the plugin lists were
   narrowed or widened.
+- The status line stayed on "Loading the chain on the server" after the
+  chain was replaced while connected (a chain file or REAPER chain loaded, a
+  project reloaded), although the chain was loaded.
 - The manual said the audio passes through while the plugin is not
   connected; the track is silent.
 

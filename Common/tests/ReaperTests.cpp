@@ -195,6 +195,75 @@ namespace
         CHECK (notes.empty());
     }
 
+    void testJs()
+    {
+        std::printf ("JS entry\n");
+        const std::string text =
+            "BYPASS 0 0\n"
+            "<JS utility/volume \"\"\n"
+            "  -6 0 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -\n"
+            ">\n"
+            "<JS_SER\n"
+            "  AAAgQQ==\n"
+            ">\n"
+            "FXID {00000000-0000-0000-0000-000000000000}\n"
+            "WAK 0 0\n";
+        reaper::Chain c;
+        std::string error;
+        if (! CHECK (reaper::parse (text, c, error)) || ! CHECK (c.plugins.size() == 1))
+            return;
+        const auto& js = c.plugins[0];
+        CHECK (js.kind == reaper::Plugin::Kind::js);
+        CHECK (js.fileName == "utility/volume");
+        CHECK (js.jsState.rfind ("-6 0 - -", 0) == 0);   // the line as it is, for sx_loadState
+        CHECK ((js.serialized == std::vector<std::uint8_t> { 0, 0, 0x20, 0x41 }));   // 10.0f
+        CHECK (! js.hasPins);
+
+        // No pin header: pin i on channel i, as REAPER's default, so a
+        // stereo script in series needs no manual pin.
+        std::vector<reaper::MappedSlot> slots;
+        slots.push_back ({ box (1, { { "Main", 2, true } }, { { "Main", 2, true } }), &js });
+        std::vector<std::string> notes;
+        CHECK (reaper::toRouting (slots, {}, 64, notes).empty());
+        CHECK (notes.empty());
+    }
+
+    void testChain3()
+    {
+        std::printf ("chain3.RfxChain\n");
+        reaper::Chain c;
+        if (! CHECK (load ("chain3.RfxChain", c)) || ! CHECK (c.plugins.size() == 3))
+            return;
+        CHECK (c.plugins[0].kind == reaper::Plugin::Kind::js);
+        CHECK (c.plugins[0].fileName == "sstillwell/3x3");
+        CHECK (c.plugins[0].jsState.rfind ("0 0 0 0 0 0 240 2400 -", 0) == 0);
+        CHECK (! c.plugins[0].hasPins);
+        CHECK (c.plugins[1].fileName == "IX/StereoPhaseInvert");
+
+        // guitar/chorus: its pin map read (1 input on channel 1, 2 outputs).
+        const auto& chorus = c.plugins[2];
+        CHECK (chorus.fileName == "guitar/chorus");
+        CHECK (chorus.hasPins);
+        CHECK ((chorus.inputPins == std::vector<std::uint64_t> { 1 }));
+        CHECK ((chorus.outputPins == std::vector<std::uint64_t> { 1, 2 }));
+        CHECK (chorus.ignored.empty());
+
+        // FxmeNet gives the script a second input REAPER does not have: it
+        // stays unconnected (one manual pin, empty), without a note.
+        std::vector<reaper::MappedSlot> slots;
+        slots.push_back ({ box (1, { { "Main", 2, true } }, { { "Main", 2, true } }), &c.plugins[0] });
+        slots.push_back ({ box (2, { { "Main", 2, true } }, { { "Main", 2, true } }), &c.plugins[1] });
+        slots.push_back ({ box (3, { { "Main", 2, true } }, { { "Main", 2, true } }), &chorus });
+        std::vector<std::string> notes;
+        const auto manual = reaper::toRouting (slots, {}, 64, notes);
+        CHECK (notes.empty());
+        if (CHECK (manual.size() == 1))
+        {
+            CHECK ((manual[0].input == chain::Pin { 3, 1 }));
+            CHECK (manual[0].sources.empty());
+        }
+    }
+
     void testErrors()
     {
         reaper::Chain c;
@@ -212,6 +281,8 @@ int main()
     testBase64();
     testChain1();
     testChain2();
+    testJs();
+    testChain3();
     testErrors();
     std::printf ("%d checks, %d failures\n", checks, failures);
     return failures == 0 ? 0 : 1;

@@ -75,6 +75,26 @@ entries of "After the plugin section", then `WAK`.
   preset to use ("no preset" when it is not found).
 - `JS_SER`: the script's serialized data, for scripts that have some.
 
+The slider line is what the JSFX engine's `sx_saveState` writes (REAPER's
+code, also in the open-source JSFX engine FxmeNet uses), and `sx_loadState`
+reads it back; `JS_SER` is what `sx_saveSerState` writes, in base64.
+
+A JS entry's pin connector is a section of its own, after `<JS` (seen on
+`doc/chain3.RfxChain`, absent when the pins were never touched, which means
+pin i on channel i):
+
+```
+<JS_PINMAP
+  base64
+>
+```
+
+little-endian: `int32 1000`, then for the inputs and then the outputs:
+`int32 size` (of what follows), `int32 1000`, `int32 words per mask` (2:
+64 channels), `int32 pins`, then each pin's mask in that many 32-bit
+words (bit 0: channel 1). For guitar/chorus (1 input, 2 outputs):
+`1000, 20, {1000, 2, 1, 0x1}, 28, {1000, 2, 2, 0x1, 0x2}`.
+
 ### DirectX plugins
 
 ```
