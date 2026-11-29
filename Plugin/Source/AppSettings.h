@@ -70,6 +70,25 @@ inline void setCompactLists (bool on)
     }
 }
 
+/** The folder of chain files last used (default: Documents/FxmeNet Chains). */
+inline juce::File getChainFolder()
+{
+    auto* s = appProperties().getUserSettings();
+    const juce::File saved (s != nullptr ? s->getValue ("chainFolder") : juce::String());
+    if (saved.isDirectory())
+        return saved;
+    return juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("FxmeNet Chains");
+}
+
+inline void setChainFolder (const juce::File& folder)
+{
+    if (auto* s = appProperties().getUserSettings())
+    {
+        s->setValue ("chainFolder", folder.getFullPathName());
+        s->saveIfNeeded();
+    }
+}
+
 /** The last server connected to ("host:port"), offered to new instances. */
 inline juce::String getLastServer()
 {

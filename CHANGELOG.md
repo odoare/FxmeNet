@@ -12,6 +12,43 @@ tag has no section here (`.github/changelog-notes.sh`).
 
 ## [Unreleased]
 
+### Added
+
+- **Chain files.** A *File* menu in the CHAIN header saves the chain to a
+  `.fxmechain` file and loads one in its place (after a confirmation when the
+  chain is not empty). The file holds each plugin with its settings, channel
+  counts and bypass, JSFX scripts with their files, the routing with its
+  options, and the automation mapping; the stream settings, the server and
+  *Processing* stay the instance's. Files go to `Documents/FxmeNet Chains` by
+  default, and the last folder used is remembered. Reading and writing
+  REAPER's `.RfxChain` will follow (doc/chain-files-plan.md).
+- **Narrower plugin lists.** The *<<* button, right of the CHAIN title,
+  narrows the server's plugins and the chain to the plugins' names, leaving
+  more room to the tabs (*>>* widens them again; kept on this computer).
+- The plugin filter also matches the vendor: `iem` lists the IEM plugins.
+- The README lists the IEM Plug-in Suite (ambisonics at any order, its
+  visualisers stay still) and ModalDish among the tested plugins, and says
+  that any plugin whose editor has only controls works without change.
+
+### Changed
+
+- The Auto options of the Settings tab (*Back to the server by itself*,
+  *Local copies loaded in advance*) are green toggle buttons, like the
+  others.
+- The manual is brought up to date with 0.4.0 (playing without the server,
+  editor events, the server's MIDI figures in its log).
+
+### Fixed
+
+- In local play, changing a plugin's channel count did not update its pins:
+  the Routing box, the *in* and *out* lists and the local chain's routing
+  kept the old count when the slot's buses came from the project or from the
+  server.
+- A plugin's own editor (VST3) stayed in place when the plugin lists were
+  narrowed or widened.
+- The manual said the audio passes through while the plugin is not
+  connected; the track is silent.
+
 ## [0.4.0] - 2026-11-27
 
 Client and server must be updated together: this version adds protocol

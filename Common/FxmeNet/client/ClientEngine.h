@@ -332,21 +332,26 @@ public:
 
     /** Local play: a slot described from its local copy, for the generic
         controls and the routing, when no server has (SLOT_READY wins). Its
-        buses are taken when unknown. */
-    void setLocalInfo (std::uint32_t slotId, control::SlotReady info)
+        buses are taken when unknown. `relaid`: the copy's main layouts
+        have just changed (doc/bus-width-plan.md): its description and
+        buses replace the ones known, the server's or the project's
+        included, unless a connected server describes the slot (its
+        SLOT_LAYOUT answer does). */
+    void setLocalInfo (std::uint32_t slotId, control::SlotReady info, bool relaid = false)
     {
         {
             const std::lock_guard<std::mutex> l (lock);
             auto* slot = find (slotId);
-            if (slot == nullptr || slot->loaded)
+            if (slot == nullptr || (slot->loaded && (! relaid || ready)))
                 return;
-            if (! slot->hasBox || slot->localInfo)   // a local description follows the copy (its widths)
+            if (! slot->hasBox || slot->localInfo || relaid)   // a local description follows the copy (its widths)
             {
                 slot->box = control::toBox (info);
                 slot->hasBox = true;
             }
             slot->info = std::move (info);
-            slot->localInfo = true;
+            if (! slot->loaded)
+                slot->localInfo = true;
             refreshRouting();
         }
         notify();

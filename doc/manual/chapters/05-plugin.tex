@@ -79,6 +79,19 @@ missing licence, a plugin that failed to start, ...).
 The routing between the plugins is serial by default, as in a plain chain. To
 do parallel processing or sidechains, see chapter~\ref{ch:routing}.
 
+\subsection{Chain files}
+
+\ui{File}, right of the \ui{CHAIN} title, saves the chain to a file
+(\ui{Save chain\ldots}) or replaces it with a saved one (\ui{Load
+chain\ldots}). A chain file (\file{.fxmechain}) holds each plugin with its
+settings, its channel counts and its bypass, JSFX scripts with their files,
+the routing with its options, and the automation mapping. The stream
+settings, the server and the \ui{Processing} setting are not in it: they stay
+the instance's. Files go by default to \file{FxmeNet Chains} in your
+documents folder, and the folder last used is remembered. A chain saved from
+\ui{FxmeNet Instrument} loads in \ui{FxmeNet} and the other way round, with
+a warning, since an effect instance sends no MIDI.
+
 \section{The Parameters tab}
 
 The tab shows the selected plugin.

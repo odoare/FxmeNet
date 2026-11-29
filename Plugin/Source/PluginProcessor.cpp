@@ -948,6 +948,41 @@ void FxmeNetAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
     root.setAttribute ("autoReturn", autoReturn);
     root.setAttribute ("autoPreload", preloadCopies);
 
+    writeChain (root);
+
+    copyXmlToBinary (root, destData);
+}
+
+void FxmeNetAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
+{
+    // Version 1 is the first: nothing to convert yet.
+    const auto xml = getXmlFromBinary (data, sizeInBytes);
+    if (xml == nullptr || ! xml->hasTagName ("FxmeNet"))
+        return;
+
+    readChain (*xml);
+
+    StreamSettings s;
+    s.blockSize = xml->getIntAttribute ("blockSize", s.blockSize);
+    s.budgetBlocks = xml->getIntAttribute ("budgetBlocks", s.budgetBlocks);
+    applyStreamSettings (s);
+
+    {
+        const std::lock_guard<std::mutex> l (settingsLock);
+        server = xml->getStringAttribute ("server").trim();
+    }
+    autoReturn = xml->getBoolAttribute ("autoReturn", true);
+    preloadCopies = xml->getBoolAttribute ("autoPreload", true);
+    const auto mode = xml->getStringAttribute ("processing");
+    setProcessing (mode == "local" ? Processing::local : mode == "auto" ? Processing::automatic : Processing::server);
+    connectTo (xml->getStringAttribute ("server"));
+}
+
+//==============================================================================
+// The chain: in the project's state, and in a chain file (doc/chain-files-plan.md).
+
+void FxmeNetAudioProcessor::writeChain (juce::XmlElement& root)
+{
     for (auto& s : engine.getSlots())
     {
         auto* e = root.createNewChildElement ("SLOT");
@@ -1020,19 +1055,12 @@ void FxmeNetAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
                 e->setAttribute ("param", (int) m.paramIndex);
             }
     }
-
-    copyXmlToBinary (root, destData);
 }
 
-void FxmeNetAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
+void FxmeNetAudioProcessor::readChain (const juce::XmlElement& xml)
 {
-    // Version 1 is the first: nothing to convert yet.
-    const auto xml = getXmlFromBinary (data, sizeInBytes);
-    if (xml == nullptr || ! xml->hasTagName ("FxmeNet"))
-        return;
-
     std::vector<SlotModel> slots;
-    for (auto* e : xml->getChildWithTagNameIterator ("SLOT"))
+    for (auto* e : xml.getChildWithTagNameIterator ("SLOT"))
     {
         SlotModel s;
         s.slotId = (std::uint32_t) e->getIntAttribute ("id");
@@ -1063,7 +1091,7 @@ void FxmeNetAudioProcessor::setStateInformation (const void* data, int sizeInByt
         const std::lock_guard<std::mutex> l (mappingLock);
         mapping.fill ({});
         everUsed.fill (false);
-        for (auto* e : xml->getChildWithTagNameIterator ("MAP"))
+        for (auto* e : xml.getChildWithTagNameIterator ("MAP"))
         {
             const int i = e->getIntAttribute ("pool", -1);
             if (juce::isPositiveAndBelow (i, poolSize))
@@ -1073,7 +1101,7 @@ void FxmeNetAudioProcessor::setStateInformation (const void* data, int sizeInByt
                 everUsed[(std::size_t) i] = true;   // also for states saved before "usedPool"
             }
         }
-        const auto used = xml->getStringAttribute ("usedPool");
+        const auto used = xml.getStringAttribute ("usedPool");
         for (int d = 0; d < used.length() && d * 4 < poolSize; ++d)
         {
             const int nibble = juce::String::charToString (used[d]).getHexValue32();
@@ -1094,7 +1122,7 @@ void FxmeNetAudioProcessor::setStateInformation (const void* data, int sizeInByt
     engine.setSlots (std::move (slots));
 
     std::vector<fxmenet::chain::ManualInput> pins;
-    for (auto* e : xml->getChildWithTagNameIterator ("ROUTE"))
+    for (auto* e : xml.getChildWithTagNameIterator ("ROUTE"))
     {
         fxmenet::chain::ManualInput m;
         m.input = { (std::uint32_t) e->getStringAttribute ("box").getHexValue32(), e->getIntAttribute ("channel") };
@@ -1103,25 +1131,61 @@ void FxmeNetAudioProcessor::setStateInformation (const void* data, int sizeInByt
         pins.push_back (std::move (m));
     }
     fxmenet::chain::Options options;
-    options.around = xml->getBoolAttribute ("routeAround", options.around);
-    options.extraOutputs = xml->getBoolAttribute ("routeExtraOutputs", options.extraOutputs);
+    options.around = xml.getBoolAttribute ("routeAround", options.around);
+    options.extraOutputs = xml.getBoolAttribute ("routeExtraOutputs", options.extraOutputs);
     engine.setRoutingOptions (options);
     engine.setRoutingPins (pins);
+}
 
-    StreamSettings s;
-    s.blockSize = xml->getIntAttribute ("blockSize", s.blockSize);
-    s.budgetBlocks = xml->getIntAttribute ("budgetBlocks", s.budgetBlocks);
-    applyStreamSettings (s);
+bool FxmeNetAudioProcessor::saveChain (const juce::File& file, juce::String& error)
+{
+    // The slots' states, as for a project (getStateInformation).
+    if (! playingLocal)
+        engine.refreshStates (2000);
 
+    juce::XmlElement root ("FxmeNetChain");
+    root.setAttribute ("chainVersion", chainVersion);
+    root.setAttribute ("fxmenetVersion", FXMENET_VERSION);
+   #if FXMENET_INSTRUMENT
+    root.setAttribute ("variant", "instrument");
+   #else
+    root.setAttribute ("variant", "effect");
+   #endif
+    writeChain (root);
+
+    if (! root.writeTo (file))
     {
-        const std::lock_guard<std::mutex> l (settingsLock);
-        server = xml->getStringAttribute ("server").trim();
+        error = "Cannot write " + file.getFullPathName();
+        return false;
     }
-    autoReturn = xml->getBoolAttribute ("autoReturn", true);
-    preloadCopies = xml->getBoolAttribute ("autoPreload", true);
-    const auto mode = xml->getStringAttribute ("processing");
-    setProcessing (mode == "local" ? Processing::local : mode == "auto" ? Processing::automatic : Processing::server);
-    connectTo (xml->getStringAttribute ("server"));
+    return true;
+}
+
+bool FxmeNetAudioProcessor::loadChain (const juce::File& file, juce::String& message)
+{
+    const auto xml = juce::parseXML (file);
+    if (xml == nullptr || ! xml->hasTagName ("FxmeNetChain"))
+    {
+        message = file.getFileName() + " is not an FxmeNet chain file";
+        return false;
+    }
+    if (xml->getIntAttribute ("chainVersion") > chainVersion)
+    {
+        message = file.getFileName() + " was saved by a newer FxmeNet (" + xml->getStringAttribute ("fxmenetVersion") + ")";
+        return false;
+    }
+
+    readChain (*xml);
+
+    message = {};
+   #if FXMENET_INSTRUMENT
+    if (xml->getStringAttribute ("variant") == "effect")
+        message = "This chain was saved from FxmeNet (the effect): it has no instrument";
+   #else
+    if (xml->getStringAttribute ("variant") == "instrument")
+        message = "This chain was saved from FxmeNet Instrument: its instruments get no MIDI here";
+   #endif
+    return true;
 }
 
 //==============================================================================
@@ -1670,7 +1734,7 @@ void FxmeNetAudioProcessor::syncLocal()
                 auto info = fxmenet::chain::describeSlot (id, shadow->getInstance());
                 info.inputLayouts = shadow->getInputLayouts();
                 info.outputLayouts = shadow->getOutputLayouts();
-                engine.setLocalInfo (id, std::move (info));
+                engine.setLocalInfo (id, std::move (info), true);
             }
         localSignature = {};
     }

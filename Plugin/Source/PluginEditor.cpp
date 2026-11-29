@@ -100,6 +100,11 @@ FxmeNetAudioProcessorEditor::FxmeNetAudioProcessorEditor (FxmeNetAudioProcessor&
     };
     addAndMakeVisible (compactButton);
 
+    styleButton (chainFileButton);
+    chainFileButton.setTooltip (tips::chainFile);
+    chainFileButton.onClick = [this] { chainFileMenu(); };
+    addAndMakeVisible (chainFileButton);
+
     addButton.setTooltip (tips::add);
     addButton.onClick = [this] { addSelected(); };
     upButton.setTooltip (tips::moveUp);
@@ -582,7 +587,12 @@ void FxmeNetAudioProcessorEditor::resized()
     catalogList.setBounds (top);
 
     chainTitle = left.removeFromTop (18);
-    compactButton.setBounds (chainTitle.removeFromRight (26).withTrimmedBottom (2));
+    {
+        auto title = chainTitle;
+        compactButton.setBounds (title.removeFromRight (26).withTrimmedBottom (2));
+        title.removeFromRight (4);
+        chainFileButton.setBounds (title.removeFromRight (44).withTrimmedBottom (2));
+    }
     // Narrowed: the four buttons on two rows.
     auto buttons = left.removeFromBottom (compact ? 2 * 26 + 6 : 26);
     left.removeFromBottom (6);
@@ -605,6 +615,72 @@ void FxmeNetAudioProcessorEditor::resized()
     // The tabs may have moved (lists narrowed or widened): the plugin's
     // native editor window must follow.
     parameterPanel.nudgeEditor();
+}
+
+void FxmeNetAudioProcessorEditor::chainFileMenu()
+{
+    juce::PopupMenu menu;
+    menu.addItem ("Load chain...", [this] { loadChainFile(); });
+    menu.addItem ("Save chain...", ! slots.empty(), false, [this] { saveChainFile(); });
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (chainFileButton));
+}
+
+void FxmeNetAudioProcessorEditor::saveChainFile()
+{
+    auto folder = fxmenet::plugin::getChainFolder();
+    folder.createDirectory();
+    chooser = std::make_unique<juce::FileChooser> ("Save the chain", folder.getChildFile ("Chain.fxmechain"), "*.fxmechain");
+    chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
+                              | juce::FileBrowserComponent::warnAboutOverwriting,
+                          [this] (const juce::FileChooser& fc)
+    {
+        auto file = fc.getResult();
+        if (file == juce::File())
+            return;
+        file = file.withFileExtension ("fxmechain");
+        fxmenet::plugin::setChainFolder (file.getParentDirectory());
+        juce::String error;
+        if (! processor.saveChain (file, error))
+            juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "Save the chain", error);
+    });
+}
+
+void FxmeNetAudioProcessorEditor::loadChainFile()
+{
+    auto folder = fxmenet::plugin::getChainFolder();
+    chooser = std::make_unique<juce::FileChooser> ("Load a chain", folder.isDirectory() ? folder : juce::File(), "*.fxmechain");
+    chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+                          [this] (const juce::FileChooser& fc)
+    {
+        const auto file = fc.getResult();
+        if (! file.existsAsFile())
+            return;
+        fxmenet::plugin::setChainFolder (file.getParentDirectory());
+
+        auto load = [this, file]
+        {
+            juce::String message;
+            const bool ok = processor.loadChain (file, message);
+            if (! ok || message.isNotEmpty())
+                juce::AlertWindow::showMessageBoxAsync (ok ? juce::MessageBoxIconType::InfoIcon : juce::MessageBoxIconType::WarningIcon,
+                                                        "Load a chain", message);
+        };
+        if (slots.empty())
+        {
+            load();
+            return;
+        }
+        juce::AlertWindow::showAsync (juce::MessageBoxOptions()
+                                          .withIconType (juce::MessageBoxIconType::QuestionIcon)
+                                          .withTitle ("Load a chain")
+                                          .withMessage ("Replace the current chain (" + juce::String ((int) slots.size())
+                                                        + (slots.size() == 1 ? " plugin" : " plugins") + ") with "
+                                                        + file.getFileNameWithoutExtension() + "?")
+                                          .withButton ("Replace", 1)
+                                          .withButton ("Cancel", 0)
+                                          .withAssociatedComponent (this),
+                                      [load] (int result) { if (result == 1) load(); });
+    });
 }
 
 void FxmeNetAudioProcessorEditor::setCompact (bool on)

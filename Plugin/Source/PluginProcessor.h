@@ -80,6 +80,16 @@ public:
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
 
+    /** Saves the chain (slots with their states, routing, mapping) to a
+        chain file (.fxmechain, doc/chain-files-plan.md). Message thread: it
+        waits for the slots' states, as a project save does. */
+    bool saveChain (const juce::File& file, juce::String& error);
+
+    /** Replaces the chain with a chain file's. False with the reason when
+        the file is refused; true, with a warning in `message` or none,
+        when loaded. Message thread. */
+    bool loadChain (const juce::File& file, juce::String& message);
+
     //==============================================================================
     // Message thread (the editor).
 
@@ -250,6 +260,12 @@ public:
     void endSlotParameterGesture (Mapping target);
 
     static constexpr int stateVersion = 1;
+    static constexpr int chainVersion = 1;   ///< of chain files
+
+    /** The chain's part of the state (slots, routing, mapping), shared by
+        the project's state and chain files. */
+    void writeChain (juce::XmlElement& root);
+    void readChain (const juce::XmlElement& xml);
 
 private:
 

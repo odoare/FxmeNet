@@ -19,6 +19,7 @@ namespace fxmenet::plugin::tips
     inline constexpr auto catalog    = "The plugins installed on the server. Double-click one, or select it and press Add.";
     inline constexpr auto add        = "Add the selected server plugin at the end of the chain.";
     inline constexpr auto compactLists = "Narrow the plugin lists to the plugins' names, leaving more room to the tabs (the details stay in the hover help). Click again to widen them.";
+    inline constexpr auto chainFile = "Save the chain to a file (its plugins with their settings, the routing and the mapping), or replace it with a saved one.";
     inline constexpr auto filter     = "Show only the plugins whose name or vendor contains these letters (several words: all of them). Return adds the selected one, Escape clears.";
     inline constexpr auto chain      = "The chain, processed on the server from top to bottom.";
     inline constexpr auto moveUp     = "Move the selected plugin up the chain.";

@@ -112,7 +112,11 @@ private:
     juce::TextEditor filterBox;
     juce::TextButton addButton { "Add" };
     juce::TextButton upButton { "Up" }, downButton { "Down" }, bypassButton { "Bypass" }, removeButton { "Remove" };
-    juce::TextButton compactButton;
+    juce::TextButton compactButton, chainFileButton { "File" };
+    std::unique_ptr<juce::FileChooser> chooser;
+    void chainFileMenu();
+    void saveChainFile();
+    void loadChainFile();
     bool compact = false;
 
     fxmenet::plugin::ParameterPanel parameterPanel { processor };
