@@ -166,6 +166,20 @@ the build: no unit test, since the code lives in the plugin (JUCE); to try
 in REAPER: save, load into a new instance, same sound and routing, with a
 JSFX script and a routed sidechain in the chain.
 
+Phase 2 written (2026-11-29). Common/FxmeNet/reaper/RfxChain.h
+(JUCE-free: `parse`, the pin header, `juceUid` and `reaperId`,
+`toRouting`: REAPER's channels simulated, the pins that differ from the
+default rule made manual) and Vst3State.h (juce_core: REAPER's two VST3
+states into JUCE's host state and back). FxmeNetReaperTests on
+doc/chain1 and chain2 (chain1's sidechains become 4 manual pins, chain2
+needs none). In the plugin: File, Import REAPER chain... (REAPER's
+FXChains folder when found); `importReaperChain` builds the slots
+(found by id in the catalog, else kept with REAPER's names and passed
+through), and `applyPendingImport` sets the routing once every slot's
+buses are known (loaded, or failed); a report, then the routing notes.
+JSFX and other plugin kinds are reported and left out (phase 3 for
+JSFX). Not built or tried yet.
+
 Each ends usable; the user tests and commits between them.
 
 1. **Native format.** Save and load `.fxmechain` (replace and append),

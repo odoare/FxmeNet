@@ -225,6 +225,11 @@ void FxmeNetAudioProcessorEditor::timerCallback()
     refreshCatalog();
     refreshChain();
 
+    // A REAPER chain's routing, applied once its plugins loaded: what did
+    // not translate exactly.
+    if (const auto notes = processor.takeImportNotes(); notes.isNotEmpty())
+        juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::InfoIcon, "REAPER chain: routing", notes);
+
     const int row = chainList.getSelectedRow();
     parameterPanel.refresh (juce::isPositiveAndBelow (row, (int) slots.size()) ? &slots[(std::size_t) row] : nullptr);
     mappingPanel.refresh();
@@ -622,6 +627,8 @@ void FxmeNetAudioProcessorEditor::chainFileMenu()
     juce::PopupMenu menu;
     menu.addItem ("Load chain...", [this] { loadChainFile(); });
     menu.addItem ("Save chain...", ! slots.empty(), false, [this] { saveChainFile(); });
+    menu.addSeparator();
+    menu.addItem ("Import REAPER chain...", [this] { importReaperChain(); });
     menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (chainFileButton));
 }
 
@@ -657,30 +664,65 @@ void FxmeNetAudioProcessorEditor::loadChainFile()
             return;
         fxmenet::plugin::setChainFolder (file.getParentDirectory());
 
-        auto load = [this, file]
+        confirmReplace (file, [this, file]
         {
             juce::String message;
             const bool ok = processor.loadChain (file, message);
             if (! ok || message.isNotEmpty())
                 juce::AlertWindow::showMessageBoxAsync (ok ? juce::MessageBoxIconType::InfoIcon : juce::MessageBoxIconType::WarningIcon,
                                                         "Load a chain", message);
-        };
-        if (slots.empty())
-        {
-            load();
-            return;
-        }
-        juce::AlertWindow::showAsync (juce::MessageBoxOptions()
-                                          .withIconType (juce::MessageBoxIconType::QuestionIcon)
-                                          .withTitle ("Load a chain")
-                                          .withMessage ("Replace the current chain (" + juce::String ((int) slots.size())
-                                                        + (slots.size() == 1 ? " plugin" : " plugins") + ") with "
-                                                        + file.getFileNameWithoutExtension() + "?")
-                                          .withButton ("Replace", 1)
-                                          .withButton ("Cancel", 0)
-                                          .withAssociatedComponent (this),
-                                      [load] (int result) { if (result == 1) load(); });
+        });
     });
+}
+
+void FxmeNetAudioProcessorEditor::importReaperChain()
+{
+    // REAPER's chains folder when there is one, else the last folder used.
+    auto folder = fxmenet::plugin::getChainFolder();
+    for (auto candidate : { juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("REAPER/FXChains"),
+                            juce::File::getSpecialLocation (juce::File::userHomeDirectory).getChildFile (".config/REAPER/FXChains"),
+                            juce::File::getSpecialLocation (juce::File::userHomeDirectory).getChildFile ("Library/Application Support/REAPER/FXChains") })
+        if (candidate.isDirectory())
+        {
+            folder = candidate;
+            break;
+        }
+    chooser = std::make_unique<juce::FileChooser> ("Import a REAPER FX chain", folder.isDirectory() ? folder : juce::File(),
+                                                   "*.RfxChain;*.rfxchain");
+    chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+                          [this] (const juce::FileChooser& fc)
+    {
+        const auto file = fc.getResult();
+        if (! file.existsAsFile())
+            return;
+        confirmReplace (file, [this, file]
+        {
+            juce::String report;
+            const bool ok = processor.importReaperChain (file, report);
+            if (! ok || report.isNotEmpty())
+                juce::AlertWindow::showMessageBoxAsync (ok ? juce::MessageBoxIconType::InfoIcon : juce::MessageBoxIconType::WarningIcon,
+                                                        "Import a REAPER chain", report);
+        });
+    });
+}
+
+void FxmeNetAudioProcessorEditor::confirmReplace (const juce::File& file, std::function<void()> replace)
+{
+    if (slots.empty())
+    {
+        replace();
+        return;
+    }
+    juce::AlertWindow::showAsync (juce::MessageBoxOptions()
+                                      .withIconType (juce::MessageBoxIconType::QuestionIcon)
+                                      .withTitle ("Replace the chain")
+                                      .withMessage ("Replace the current chain (" + juce::String ((int) slots.size())
+                                                    + (slots.size() == 1 ? " plugin" : " plugins") + ") with "
+                                                    + file.getFileNameWithoutExtension() + "?")
+                                      .withButton ("Replace", 1)
+                                      .withButton ("Cancel", 0)
+                                      .withAssociatedComponent (this),
+                                  [replace] (int result) { if (result == 1) replace(); });
 }
 
 void FxmeNetAudioProcessorEditor::setCompact (bool on)

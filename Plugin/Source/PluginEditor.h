@@ -117,6 +117,9 @@ private:
     void chainFileMenu();
     void saveChainFile();
     void loadChainFile();
+    void importReaperChain();
+    /** Runs `replace` at once on an empty chain, else after the user agrees. */
+    void confirmReplace (const juce::File& file, std::function<void()> replace);
     bool compact = false;
 
     fxmenet::plugin::ParameterPanel parameterPanel { processor };

@@ -30,6 +30,7 @@
 #include <JuceHeader.h>
 
 #include <FxmeNet/client/ClientEngine.h>
+#include <FxmeNet/reaper/RfxChain.h>
 
 #include "JsfxLibrary.h"
 #include <FxmeNet/jsfx/JsfxAudio.h>
@@ -89,6 +90,18 @@ public:
         the file is refused; true, with a warning in `message` or none,
         when loaded. Message thread. */
     bool loadChain (const juce::File& file, juce::String& message);
+
+    /** Replaces the chain with a REAPER FX chain's (.RfxChain,
+        doc/chain-files-plan.md): its VST3 plugins with their states and
+        bypass, then, once their buses are known (loaded on the server or
+        here), REAPER's pin connector as routing. False with the reason
+        when nothing can be loaded; true with what was left out or
+        changed in `report` (empty: nothing). Message thread. */
+    bool importReaperChain (const juce::File& file, juce::String& report);
+
+    /** What the routing of the last REAPER chain could not translate
+        exactly, once it has been applied (then empty until the next). */
+    juce::String takeImportNotes()   { return std::exchange (importNotes, {}); }
 
     //==============================================================================
     // Message thread (the editor).
@@ -285,6 +298,16 @@ private:
     void sendDirtyParameters();
     void applyServerParameterChanges();
     void followChain();
+
+    /** A REAPER chain's routing, applied once its slots' buses are known. */
+    void applyPendingImport();
+    struct PendingImport
+    {
+        bool active = false;
+        std::vector<std::pair<std::uint32_t, fxmenet::reaper::Plugin>> slots;   ///< without their states
+    };
+    PendingImport pendingImport;
+    juce::String importNotes;
     void syncShadows();
     static constexpr int statePollTicks = 10;   ///< tier 1 states read at 5 Hz (the timer runs at 50)
     int statePollTick = 0;

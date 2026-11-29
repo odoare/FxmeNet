@@ -46,6 +46,21 @@ target_link_libraries(FxmeNetTransportTests
         juce::juce_recommended_warning_flags)
 add_test(NAME FxmeNetTransportTests COMMAND FxmeNetTransportTests)
 
+# REAPER FX chain files (doc/chain-files-plan.md): reading doc/chain1 and
+# chain2.RfxChain, the VST3 state conversion, the routing (juce_core only).
+juce_add_console_app(FxmeNetReaperTests PRODUCT_NAME "FxmeNetReaperTests")
+target_sources(FxmeNetReaperTests PRIVATE tests/ReaperTests.cpp)
+target_compile_definitions(FxmeNetReaperTests PRIVATE JUCE_USE_CURL=0 JUCE_WEB_BROWSER=0
+    FXMENET_DOC_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../doc")
+target_link_libraries(FxmeNetReaperTests
+    PRIVATE
+        FxmeNetProtocol
+        juce::juce_core
+    PUBLIC
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_warning_flags)
+add_test(NAME FxmeNetReaperTests COMMAND FxmeNetReaperTests)
+
 # The control channel: JSON messages and a TCP exchange on loopback.
 juce_add_console_app(FxmeNetControlTests PRODUCT_NAME "FxmeNetControlTests")
 target_sources(FxmeNetControlTests PRIVATE tests/ControlTests.cpp)

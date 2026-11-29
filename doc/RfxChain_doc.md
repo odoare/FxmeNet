@@ -191,5 +191,11 @@ holding `IComponent` and `IEditController`, in base64), so one converts into
 the other without loading the plugin.
 
 The `{GUID}` of the `<VST` line identifies a VST3 exactly. REAPER's number
-before it is not JUCE's `uniqueId`, which JUCE computes from the same GUID
-(`getHashForRange (getNormalisedTUID (cid))`).
+before it (also the first field of the pin header) is FNV-1a (32 bits) over
+the GUID's 16 bytes in COM order (the first three groups byte-swapped:
+bytes 3 2 1 0 5 4 7 6 8 ... 15); checked on three plugins. JUCE's
+`uniqueId`, which the server's catalog uses, is `value = value * 31 + word`
+over the GUID's four 32-bit words as written (`getNormalisedTUID`).
+
+After the controller's state, REAPER adds a tail: 8 bytes, then the last
+base64 line (6 bytes, or the preset's name and zeros: `\0Default\0...`).

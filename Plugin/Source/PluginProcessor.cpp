@@ -17,6 +17,7 @@
 #include "AppSettings.h"
 
 #include <FxmeNet/chain/RoutingEngine.h>   // wantedBuses, as on the server
+#include <FxmeNet/reaper/Vst3State.h>
 
 using fxmenet::client::ClientEngine;
 using fxmenet::client::SlotModel;
@@ -314,6 +315,7 @@ void FxmeNetAudioProcessor::timerCallback()
     }
 
     followAuto();
+    applyPendingImport();
     syncShadows();
     deliverTelemetry();
     handleAudioEvents();
@@ -1186,6 +1188,150 @@ bool FxmeNetAudioProcessor::loadChain (const juce::File& file, juce::String& mes
         message = "This chain was saved from FxmeNet Instrument: its instruments get no MIDI here";
    #endif
     return true;
+}
+
+//==============================================================================
+// REAPER FX chains (doc/chain-files-plan.md, Common/FxmeNet/reaper).
+
+bool FxmeNetAudioProcessor::importReaperChain (const juce::File& file, juce::String& report)
+{
+    namespace reaper = fxmenet::reaper;
+    reaper::Chain chain;
+    std::string error;
+    if (! reaper::parse (file.loadFileAsString().toStdString(), chain, error))
+    {
+        report = file.getFileName() + ": " + juce::String (error);
+        return false;
+    }
+
+    // The plugins offered where the chain will play, to find each by its id.
+    auto catalog = playingLocal ? localCatalog->getEntries() : engine.getCatalog();
+    if (catalog.empty())
+        catalog = localCatalog->getEntries();   // not connected yet: this computer's names
+
+    juce::StringArray notes;
+    juce::XmlElement root ("FxmeNetChain");
+    PendingImport pending;
+    std::uint32_t id = 1;
+    for (auto& p : chain.plugins)
+    {
+        const auto label = juce::String (p.label());
+        if (p.kind == reaper::Plugin::Kind::js)
+        {
+            notes.add (label + ": JSFX scripts in REAPER chains are not read yet; left out");
+            continue;
+        }
+        if (p.kind != reaper::Plugin::Kind::vst3)
+        {
+            notes.add (label + " (" + juce::String (p.type) + "): FxmeNet hosts VST3 plugins and JSFX scripts only; left out");
+            continue;
+        }
+
+        const auto uid = reaper::juceUid (p.guid);
+        juce::String name (p.name), vendor (p.vendor);
+        const fxmenet::control::PluginEntry* found = nullptr;
+        for (auto& e : catalog)
+            if (e.uid == uid && (found == nullptr || e.name == name))
+                found = &e;
+        if (found != nullptr)
+        {
+            name = found->name;
+            vendor = found->vendor;
+        }
+        else
+        {
+            notes.add (label + ": not found " + juce::String (playingLocal ? "on this computer" : "on the server")
+                       + "; kept in the chain, passed through until it is installed");
+        }
+       #if ! FXMENET_INSTRUMENT
+        if (p.type == "VST3i" || (found != nullptr && found->isInstrument))
+            notes.add (label + " is an instrument: it gets no MIDI in FxmeNet (use FxmeNet Instrument)");
+       #endif
+
+        const auto state = reaper::toJuceVst3State (p.component, p.controller);
+        auto* e = root.createNewChildElement ("SLOT");
+        e->setAttribute ("id", (int) id);
+        e->setAttribute ("uid", fxmenet::control::json::hex32 (uid));
+        e->setAttribute ("name", name);
+        e->setAttribute ("vendor", vendor);
+        e->setAttribute ("bypassed", p.bypassed);
+        e->setAttribute ("state", juce::Base64::toBase64 (state.data(), state.size()));
+
+        if (p.offline)
+            notes.add (label + " was offline in REAPER: loaded here");
+        if (std::abs (p.wet - 1.0) > 1.0e-6)
+            notes.add (label + ": REAPER's wet amount (" + juce::String (juce::roundToInt (p.wet * 100.0)) + " %) is not kept");
+        if (! p.ignored.empty())
+        {
+            juce::StringArray what;
+            for (auto& w : p.ignored)
+                what.add (w);
+            notes.add (label + ": REAPER settings not kept (" + what.joinIntoString (", ") + ")");
+        }
+
+        auto pins = p;
+        pins.component.clear();
+        pins.controller.clear();
+        pending.slots.push_back ({ id, std::move (pins) });
+        ++id;
+    }
+
+    if (pending.slots.empty())
+    {
+        notes.insert (0, "Nothing FxmeNet can load in " + file.getFileName() + ".");
+        report = notes.joinIntoString ("\n");
+        return false;
+    }
+
+    if (chain.requiredChannels > juce::jmax (getTotalNumInputChannels(), getTotalNumOutputChannels()))
+        notes.add ("The chain uses " + juce::String (chain.requiredChannels) + " channels in REAPER; this instance has "
+                   + juce::String (getTotalNumInputChannels()) + " in and " + juce::String (getTotalNumOutputChannels())
+                   + " out: widen the track to hear them all");
+
+    readChain (root);   // the routing follows once the slots' buses are known
+    pending.active = true;
+    pendingImport = std::move (pending);
+    importNotes = {};
+    report = notes.joinIntoString ("\n");
+    return true;
+}
+
+void FxmeNetAudioProcessor::applyPendingImport()
+{
+    if (! pendingImport.active)
+        return;
+
+    const auto slots = engine.getSlots();
+    std::vector<fxmenet::reaper::MappedSlot> mapped;
+    for (auto& [id, plugin] : pendingImport.slots)
+    {
+        const fxmenet::client::SlotModel* slot = nullptr;
+        for (auto& s : slots)
+            if (s.slotId == id)
+                slot = &s;
+        if (slot == nullptr)
+        {
+            pendingImport = {};   // the chain changed meanwhile
+            return;
+        }
+        if (! slot->hasBox)
+        {
+            const bool failed = slot->error.isNotEmpty() || (playingLocal && getLocalProblem (id).isNotEmpty());
+            if (! failed)
+                return;   // still loading
+            continue;     // not loaded: not in the routing, as a REAPER plugin missing
+        }
+        mapped.push_back ({ slot->box, &plugin });
+    }
+
+    std::vector<std::string> notes;
+    engine.setRoutingPins (fxmenet::reaper::toRouting (mapped, engine.getRoutingOptions(), fxmenet::wire::maxChannels, notes));
+    pendingImport = {};
+
+    juce::StringArray lines;
+    for (auto& n : notes)
+        lines.add (n);
+    importNotes = lines.joinIntoString ("\n");
 }
 
 //==============================================================================
