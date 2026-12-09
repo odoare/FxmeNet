@@ -315,6 +315,13 @@ struct SlotTelemetry
                     p.u64();
                     parts.add (name + " " + juce::String ((int) p.u32()) + " samples");
                     break;
+                case fxme::net::ChannelKind::stereoTap:
+                    p.u64();
+                    parts.add (name + " " + juce::String ((int) p.u32()) + " frames");
+                    break;
+                case fxme::net::ChannelKind::block:
+                    parts.add (name + " " + juce::String ((int) p.u32()) + " floats");
+                    break;
                 default:
                     parts.add (name + " (kind " + juce::String ((int) kind) + ")");
                     break;

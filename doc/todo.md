@@ -230,7 +230,8 @@ Numbered items keep their number when they move to `done.md`. Phases refer to
     - `guitar/amp-model`: "Model" is a list of the models, each changes the
       sound; saving and reopening the project keeps the model.
     Not done: presets, a script editor, the manual.
-28. Loopback: copy the mirror's state to the source (user, 2026-11-29).
+28. Low priority, a test convenience only: Loopback copies the mirror's state to
+    the source (user, 2026-11-29).
     `Tools/Loopback` pumps telemetry (source to mirror), events (mirror to
     source) and parameters (both ways), but never the state, so a change
     an FxmeNet-aware plugin reports with `notifyStateChanged()` (a region
@@ -238,4 +239,6 @@ Numbered items keep their number when they move to `done.md`. Phases refer to
     real client sends it (`STATE_SET`). Do as the client does: at each tick,
     when the mirror's `getStateChangeCount()` moves, copy its whole state
     into the source (`getStateInformation` / `setStateInformation`). About
-    twenty lines; then such plugins can be checked without a server.
+    twenty lines; then such plugins can be checked without a server. The real
+    client already does this, so nothing changes for users: it only saves a
+    server restart and a DAW when developing an FxmeNet-aware plugin.

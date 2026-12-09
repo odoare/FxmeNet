@@ -4,13 +4,23 @@
 			"path": "."
 		},
 		{
+			"path": "../jsfx"
+		},
+		{
 			"path": "../FxmeTools"
+		},
+		{
+			"path": "../TeAr"
 		},
 		{
 			"path": "../FxmeFX"
 		},
 		{
-			"path": "../JesuNet/jsfx"
+			"name": "dexed",
+			"path": "../dexed"
+		},
+		{
+			"path": "../Camshaft"
 		}
 	],
 	"settings": {}
