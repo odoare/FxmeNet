@@ -11,7 +11,7 @@ in the repository, and is kept in sync with it.
 CMakeLists.txt          root project; JUCE and FxmeTools via cmake/Dependencies.cmake
 cmake/FxmeDeps.cmake    shared resolver (sibling clone or pinned commit), identical
                         in every FX-Mechanics project: copy, never edit here only
-cmake/Dependencies.cmake  pins: JUCE 9.0.4, FxmeTools 94e4e4d, jsfx (the JSFX engine,
+cmake/Dependencies.cmake  pins: JUCE 9.0.5, FxmeTools 3fc3820, jsfx (the JSFX engine,
                         github.com/odoare/jsfx branch fxmenet-branch; sibling
                         ~/src/JesuNet/jsfx; FXMENET_JSFX=OFF leaves it out)
 Common/                 shared by server and client, header-only:

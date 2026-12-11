@@ -8,7 +8,7 @@
 include_guard(GLOBAL)
 include(${CMAKE_CURRENT_LIST_DIR}/FxmeDeps.cmake)
 
-fxme_dependency(JUCE https://github.com/juce-framework/JUCE 9.0.4 SHALLOW)
+fxme_dependency(JUCE https://github.com/juce-framework/JUCE 9.0.5 SHALLOW)
 fxme_dependency(FxmeTools https://github.com/odoare/FxmeTools
     3fc3820d066d722a989e059f82c45b9bd9bab2ee)
 
