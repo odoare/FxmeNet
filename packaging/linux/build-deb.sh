@@ -18,7 +18,7 @@ Architecture: amd64
 Maintainer: Olivier Doaré <olivier.doare@ensta.fr>
 Section: sound
 Priority: optional
-Depends: libasound2t64 | libasound2, libfreetype6, libfontconfig1, libx11-6, libxext6, libxrandr2, libxinerama1, libxcursor1
+Depends: libc6 (>= 2.39), libasound2t64 | libasound2, libfreetype6, libfontconfig1, libx11-6, libxext6, libxrandr2, libxinerama1, libxcursor1
 Homepage: https://www.fx-mechanics.com
 Description: FxmeNet: effects and instruments processed on a server on the network
  The fxmenet-server and fxmenet-top programs, and the FxmeNet and FxmeNet

@@ -41,8 +41,11 @@ jobs:
 
   # ── Linux x86_64: tar.gz with install.sh, and a .deb ───────────────────────
   linux:
+    # Built on the oldest Ubuntu we support, not ubuntu-latest: a binary
+    # needs at least the glibc it was built with (24.04: glibc 2.39, also
+    # Debian 13 and later). Raise this only on purpose.
     needs: manual
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Install system dependencies
         run: |

@@ -68,6 +68,10 @@ tag has no section here (`.github/changelog-notes.sh`).
 
 ### Fixed
 
+- The Linux programs and plugins did not start on Ubuntu 24.04
+  (`GLIBC_2.43 not found`): they were built on the newest Ubuntu. They are
+  now built on Ubuntu 24.04 and run on systems with glibc 2.39 or later;
+  the .deb says so in its dependencies.
 - In local play, changing a plugin's channel count did not update its pins:
   the Routing box, the *in* and *out* lists and the local chain's routing
   kept the old count when the slot's buses came from the project or from the
