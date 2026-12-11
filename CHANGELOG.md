@@ -10,7 +10,7 @@ To release: rename `[Unreleased]` to `[X.Y.Z] - YYYY-MM-DD`, start a new empty
 publishes that section as the release notes, and stops before building if the
 tag has no section here (`.github/changelog-notes.sh`).
 
-## [Unreleased]
+## [0.5.0]
 
 ### Added
 
@@ -37,6 +37,14 @@ tag has no section here (`.github/changelog-notes.sh`).
     modulation, wet amount and other settings, connections to pins FxmeNet
     does not have.
   Writing `.RfxChain` files will follow (doc/chain-files-plan.md).
+- **Two more kinds of telemetry for FxmeNet-aware plugins** (FxmeTools,
+  first used by Camshaft): stereo taps, for scopes and vectorscopes, and
+  blocks of up to 16384 floats in one channel, for displays with many values
+  (voice ranges, playheads, modulated knob positions). FxmeNet carries
+  telemetry to the plugin's editor as it is, so nothing changes on its side;
+  `fxmenet-wavclient` lists the new channels in its telemetry summary. A
+  plugin built with an older FxmeTools is unaffected. FxmeTools is pinned at
+  `3fc3820`.
 - `FxmeNetReaperTests`: REAPER chain files read on three chains saved by
   REAPER (`doc/chain1` to `chain3.RfxChain`).
 - **Narrower plugin lists.** The *<<* button, right of the CHAIN title,
