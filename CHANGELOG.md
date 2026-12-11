@@ -10,6 +10,8 @@ To release: rename `[Unreleased]` to `[X.Y.Z] - YYYY-MM-DD`, start a new empty
 publishes that section as the release notes, and stops before building if the
 tag has no section here (`.github/changelog-notes.sh`).
 
+## [Unreleased]
+
 ## [0.5.0]
 
 ### Added
@@ -57,6 +59,7 @@ tag has no section here (`.github/changelog-notes.sh`).
 
 ### Changed
 
+- Built with JUCE 9.0.5 (was 9.0.4).
 - The Auto options of the Settings tab (*Back to the server by itself*,
   *Local copies loaded in advance*) are green toggle buttons, like the
   others.
