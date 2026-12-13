@@ -2,6 +2,68 @@
 
 Newest first. Numbers are those of `todo.md`.
 
+## 2026-12-11 (moved from todo.md)
+
+Items written, committed and shipped in a release, moved in one go. The
+release that carries each is given; where a "To check" list in todo.md was
+never marked as gone through, this says so.
+
+- 27, done (0.4.0): per-slot channel counts of the main buses, plan in
+  `bus-width-plan.md`. Phases 1 (server and protocol: `SLOT_LAYOUT`, the
+  widths in `SLOT_ADD` and `SLOT_READY`), 2 (client: the *in* / *out*
+  lists in the Parameters tab and on the routing boxes, saved with the
+  project, applied to the local copies) and 3 (docs). The IEM plugins work
+  at any order (README).
+- 14, done (0.4.0): local fallback, plan in `fallback-plan.md`, phases 1
+  to 5. *Processing* Server / Local / Auto, the latency the DAW sees
+  unchanged, JSFX in local play, local copies loaded in advance, the local
+  load in the statistics line, an export that switched sides marked. Not
+  done, by choice: a global default mode for new instances (they get
+  Server), and latency matching between the local and server chains (taken
+  as equal, which they are with the same plugins).
+- 11, done (0.2.0, then 0.2.1 and 0.3.0): JSFX scripts as plugins of the
+  chain, plan in `jsfx-plan.md`, phases 1 to 5, tried by the user in a DAW
+  on Linux and Windows (2026-11-12 to 11-17): the engine (fork
+  `odoare/jsfx`, pinned in `cmake/Dependencies.cmake`), scripts sent in
+  `SLOT_ADD`'s state, the `@gfx` display read-only then interactive,
+  strings, `gmem[]`, lists, images, menus, drag and drop. What is left
+  stays in todo.md (11, remaining; 26).
+- 8, done (0.1.0): Phase 4, shadow editors and telemetry. 8c, telemetry
+  into the shadows (GainPan's meters follow the server's audio; the server
+  stops sending when the editor closes or shows generic controls). 8d,
+  Compressor, Equalizer, Freeze and Cab ported in FxmeFX (then all 14
+  FxmeFX plugins, see 2026-11-05).
+- 24, done (0.1.0): the "Stream & channels" tab split into "Routing" and
+  "Settings". The listed check at the default and the grown window size
+  was not recorded.
+- 23, done (0.1.0): `fxmenet-top` (`Tools/Top`), the server in a
+  terminal, with the plugin folders kept by the server across runs;
+  protocol.md 4.7. Windows and macOS builds fixed 2026-11-12. Its list of
+  checks (under load, folders, remote, Windows and macOS figures, stopping
+  during a full rescan) was not recorded as gone through. The "later, if
+  wanted" part (telling clients that the catalog changed) stays in
+  todo.md as 23, remaining.
+- 22, done (0.1.0): the server's plugins sorted T2, T1, T0, then by name,
+  with a filter field above the list (it also matches the vendor since
+  0.5.0).
+- 21, done (0.2.0): network buffers, `transport/SocketBuffers.h`. The
+  server asks for 4 MB send and receive buffers on its UDP socket and logs
+  what it got, with the sysctl to raise on Linux; the client's audio
+  socket asks for 256 KB / 1 MB. The 28-track re-run of
+  `Tests/stress-tests.md` with the limits raised was not recorded.
+- 18, done (checked 2026-11-06): telemetry frames dropped by the client's
+  UDP reassembler. The message limit is at least
+  `AudioLink::maxTelemetryMessage`; a message over its limit counts once
+  as `tooLarge`; the statistics line shows "UDP dropped N (M too large)".
+  The Equalizer's spectrum on PulseAudio with a large buffer now moves as
+  with JACK.
+- 16, done (0.1.0): tier 1 plugins send their non-parameter state to the
+  server (`Shadow::takeStateReference` / `takeStateChange`): the state is
+  read at 5 Hz while a tier 1 editor is open and once when it closes, and
+  is sent when it differs from the reference by more than the parameters
+  (so a knob move or automation does not reload the state on the server).
+  Seen with Mango's lanes and blocks.
+
 ## 2026-11-27
 
 - 17, done: ModalDish as a tier 2 plugin, in three parts, checked in
