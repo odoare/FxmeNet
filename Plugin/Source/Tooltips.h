@@ -28,6 +28,7 @@ namespace fxmenet::plugin::tips
     inline constexpr auto remove     = "Remove the selected plugin from the chain.";
     inline constexpr auto statistics = "Latency reported to the host, network round trip, blocks played as silence because their reply came too late, and blocks saved by waiting a little for them.";
     inline constexpr auto tooltips   = "Hover help on the controls: on or off (all instances).";
+    inline constexpr auto gear       = "Settings: the GUI size (all instances).";
 
     inline constexpr auto paramSlider   = "The parameter's value on the server (normalised). Double-click for the default.";
     inline constexpr auto paramPool     = "The automation parameter of this plugin it is mapped to, as the DAW lists it.";

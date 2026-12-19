@@ -2,6 +2,17 @@
 
 Newest first. Numbers are those of `todo.md`.
 
+## 2026-12-19
+
+- GUI size (not a todo item; the same feature as the other FX-Mechanics
+  plugins, FxmeTools `components/ScalableEditor.h`). The editor derives from
+  `fxme::ScalableEditor` on `appProperties()`, a `fxme::GuiScaleGearButton`
+  sits between the "?" switch and the info button. A plugin's native editor
+  in the Parameters tab is dropped and built again when the scale changes
+  (`ParameterPanel::rebuildNativeEditor`, from the timer), since JUCE's
+  hosted VST3 window does not follow an ancestor's new transform. FxmeTools
+  pin moved to afeb13d. Not yet tried with a native editor open.
+
 ## 2026-12-11 (moved from todo.md)
 
 Items written, committed and shipped in a release, moved in one go. The

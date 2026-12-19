@@ -21,6 +21,29 @@
 		},
 		{
 			"path": "../Camshaft"
+		},
+		{
+			"name": "SpectralDede",
+			"path": "../SpectralDede"
+		},
+		{
+			"path": "../Mechanodd"
+		},
+		{
+			"path": "../ModalDish"
+		},
+		{
+			"path": "../Dynette"
+		},
+		{
+			"path": "../Mango"
+		},
+		{
+			"path": "../StairwellToHeaven"
+		},
+		{
+			"name": "meme",
+			"path": "../meme"
 		}
 	],
 	"settings": {}

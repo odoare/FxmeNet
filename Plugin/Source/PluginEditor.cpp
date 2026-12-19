@@ -15,12 +15,12 @@ namespace tips  = fxmenet::plugin::tips;
 using fxmenet::client::ClientEngine;
 
 FxmeNetAudioProcessorEditor::FxmeNetAudioProcessorEditor (FxmeNetAudioProcessor& p)
-    : AudioProcessorEditor (&p), processor (p)
+    : fxme::ScalableEditor (p, fxmenet::plugin::appProperties()), processor (p)
 {
     laf.setAccentColour (theme::accent);
     setLookAndFeel (&laf);
 
-    // Top bar: the "?" switch and info.
+    // Top bar: the "?" switch, the gear (GUI size) and info.
     topBar.setAccentColour (theme::accent);
     topBar.setBackgroundColour (theme::topBarBg);
     topBar.setDecoration (assetImage ("icon_png"));
@@ -32,6 +32,9 @@ FxmeNetAudioProcessorEditor::FxmeNetAudioProcessorEditor (FxmeNetAudioProcessor&
     tooltipsButton.setToggleState (fxmenet::plugin::getUiTooltips(), juce::dontSendNotification);
     tooltipsButton.onClick = [this] { fxmenet::plugin::setUiTooltips (tooltipsButton.getToggleState()); };
 
+    gearButton.setAccent (theme::accent);
+    gearButton.setTooltip (tips::gear);
+
     infoButton.setColours ({ theme::accent, theme::text, theme::panel, theme::panelLine });
     infoButton.setInfo (theme::displayName,
                         "Runs a chain of plugins on an FxmeNet server on the local network: "
@@ -41,7 +44,7 @@ FxmeNetAudioProcessorEditor::FxmeNetAudioProcessorEditor (FxmeNetAudioProcessor&
                         "named after them.\n\n"
                         "The added latency (network budget and re-blocking) is reported to the DAW, "
                         "which compensates it.");
-    topBar.setRightControls ({ { &tooltipsButton, 24 }, { &infoButton, 22 } });
+    topBar.setRightControls ({ { &tooltipsButton, 24 }, { &gearButton, 24 }, { &infoButton, 22 } });
 
     // Server.
     serverBox.setEditableText (true);
@@ -156,6 +159,7 @@ FxmeNetAudioProcessorEditor::FxmeNetAudioProcessorEditor (FxmeNetAudioProcessor&
     addAndMakeVisible (tabs);
 
     setSize (theme::width, theme::height);
+    builtTransform = getTransform();
     setCompact (fxmenet::plugin::getCompactLists());
     timerCallback();
     startTimerHz (10);
@@ -173,6 +177,12 @@ FxmeNetAudioProcessorEditor::~FxmeNetAudioProcessorEditor()
 //==============================================================================
 void FxmeNetAudioProcessorEditor::timerCallback()
 {
+    if (getTransform() != builtTransform)   // a new GUI size (gear) or host scale
+    {
+        builtTransform = getTransform();
+        parameterPanel.rebuildNativeEditor();
+    }
+
     auto& engine = processor.getEngine();
 
     const auto status = engine.getStatus();

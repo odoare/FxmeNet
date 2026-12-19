@@ -10,7 +10,7 @@ include(${CMAKE_CURRENT_LIST_DIR}/FxmeDeps.cmake)
 
 fxme_dependency(JUCE https://github.com/juce-framework/JUCE 9.0.5 SHALLOW)
 fxme_dependency(FxmeTools https://github.com/odoare/FxmeTools
-    3fc3820d066d722a989e059f82c45b9bd9bab2ee)
+    afeb13d828b17c342bdc7648bd21b121e1ef1e09)
 
 # The JSFX engine (Cockos' sources as a library, doc/jsfx-plan.md): the
 # fork's branch fxmenet-branch. Locally the clone is ~/src/jsfx.

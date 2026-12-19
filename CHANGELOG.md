@@ -12,6 +12,14 @@ tag has no section here (`.github/changelog-notes.sh`).
 
 ## [Unreleased]
 
+### Added
+
+- **GUI size.** The gear in the top bar sets the size of the window, from
+  50 to 200 % in steps of 10. It is saved for this computer and applies to
+  every open FxmeNet window at once. A plugin's own editor shown in the
+  *Parameters* tab keeps its size (it is built again at the new scale); a
+  JSFX display is scaled with the rest.
+
 ## [0.5.0]
 
 ### Added

@@ -52,6 +52,13 @@ public:
         placed again only when its own component moves. */
     void nudgeEditor();
 
+    /** After a change of the GUI size (gear) or of the host's scale: a
+        plugin's native editor window does not follow a new transform of an
+        ancestor (JUCE's hosted VST3 window measures itself only when it is
+        resized), so it is dropped and built again by the next refresh, at
+        the new scale. A JSFX display is drawn by JUCE and needs nothing. */
+    void rebuildNativeEditor();
+
     /** Deletes the plugin editor if it shows `slotId` (0: whichever): its
         shadow is about to go. */
     void dropPluginEditor (std::uint32_t slotId = 0);

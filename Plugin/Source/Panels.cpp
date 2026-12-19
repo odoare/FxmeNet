@@ -514,6 +514,14 @@ void ParameterPanel::nudgeEditor()
     }
 }
 
+void ParameterPanel::rebuildNativeEditor()
+{
+    if (pluginEditor == nullptr || editorIsJsfx)
+        return;
+    dropPluginEditor();
+    shownSignature = {};   // rebuilt by the next refresh
+}
+
 void ParameterPanel::componentMovedOrResized (juce::Component& c, bool, bool wasResized)
 {
     if (&c == pluginEditor.get() && wasResized && onWantsSize)

@@ -29,7 +29,7 @@
 #include "Panels.h"
 #include "Theme.h"
 
-class FxmeNetAudioProcessorEditor : public juce::AudioProcessorEditor,
+class FxmeNetAudioProcessorEditor : public fxme::ScalableEditor,   // the GUI size (gear menu)
                                     private juce::Timer
 {
 public:
@@ -87,6 +87,10 @@ private:
     void fitToPluginEditor (int w, int h);
     int editorW = 0, editorH = 0;   ///< the plugin editor's size last asked for
 
+    /** The scale transform (GUI size times the host's scale) the plugin
+        editor in the Parameters tab was built at: see rebuildNativeEditor. */
+    juce::AffineTransform builtTransform;
+
     /** Narrows or widens the plugin lists (saved for this computer). */
     void setCompact (bool);
 
@@ -101,6 +105,7 @@ private:
     fxme::TopBar topBar { fxmenet::plugin::theme::displayName, "Plugins processed on a server on the network",
                           FXMENET_VERSION, assetImage ("logo686_png") };
     fxme::AccentToggle tooltipsButton;
+    fxme::GuiScaleGearButton gearButton { fxmenet::plugin::appProperties() };
     fxme::InfoButton infoButton;
 
     juce::ComboBox serverBox;
