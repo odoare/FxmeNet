@@ -69,6 +69,7 @@ void ParamWatcher::collect (std::uint32_t slotId, std::vector<control::ParamChan
 Chain::Slot::~Slot()
 {
     watcher.reset();   // stop listening before the instance goes
+    names.reset();
     if (net != nullptr)
         net->release();
     if (instance != nullptr)
@@ -165,6 +166,7 @@ juce::String Chain::addSlot (std::uint32_t slotId, int position,
             (input ? slot->wantedIn : slot->wantedOut).push_back (slot->instance->getBus (input, i)->isEnabled());
 
     slot->watcher = std::make_unique<ParamWatcher> (*slot->instance);   // after the state is loaded: no echo of it
+    slot->names = std::make_unique<chain::NameWatcher> (*slot->instance);
     position = juce::jlimit (0, (int) slots.size(), position);
     slots.insert (slots.begin() + position, std::move (slot));
     update();

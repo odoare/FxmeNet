@@ -34,6 +34,7 @@
 
 #include <FxmeTools/net/NetAbi.h>
 #include <FxmeNet/chain/ChainProcessor.h>
+#include <FxmeNet/chain/Describe.h>
 #include <FxmeNet/chain/RoutingEngine.h>
 #include <FxmeNet/control/ControlMessages.h>
 #include <FxmeNet/protocol/Wire.h>
@@ -99,6 +100,7 @@ public:
 
         // Message thread only.
         std::unique_ptr<ParamWatcher> watcher;
+        std::unique_ptr<chain::NameWatcher> names;
         bool telemetryActive = false;            ///< the client's editor for it is open
         std::uint32_t telemetryFrame = 0;
 

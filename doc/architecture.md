@@ -288,6 +288,12 @@ slot's `ParamWatcher` listens to every parameter and, since it may be
 called on any thread (the audio thread included), only sets per-parameter
 atomics, which the timer collects into one batch. The watcher is created
 after the slot's initial state is loaded, so that state is not echoed back.
+A plugin may also rename its parameters (a preset that names its macros):
+each slot's `chain::NameWatcher` (Common, `chain/Describe.h`) hears
+`audioProcessorChanged` with `parameterInfoChanged`, on any thread, and sets a
+flag. The timer then compares the names and labels with the last ones and
+sends those that differ in a `PARAM_INFO`; plugins raise that notification
+for other reasons too, and then nothing is sent.
 
 **Discovery.** A thread on UDP 54320 answers `FXMENET_DISCOVER` broadcasts
 with `FXMENET_ANNOUNCE` (name, OS, version, ports, session count), using
@@ -381,7 +387,11 @@ The DAW glue around `ClientEngine`; product name "FxmeNet", VST3 and AU
   on any thread, only raises an atomic flag; the timer sends the changed
   mapped values in one `PARAM_SET`. `PARAM_CHANGED` values from the server
   are set on the pool parameters with the value remembered as sent, so they
-  are not echoed back. When a slot first loads, its automatable parameters
+  are not echoed back. Names that change (`PARAM_INFO`, or in local play the
+  shadow's own `NameWatcher`) go through `ClientEngine::updateParamInfo`,
+  which raises the slot's `infoVersion`: `followChain` then describes the
+  slot's pool entries again and tells the host, without touching values, and
+  the generic controls are built again. When a slot first loads, its automatable parameters
   (bypass excepted) are mapped to the first free pool entries; the pool
   then shows the slot's current values (`SLOT_READY` carries them). A
   removed slot frees its entries. Automatic allocation (and Map) only takes

@@ -96,6 +96,7 @@ private:
     void pumpTelemetry();
     void pumpJsfxSync();   ///< JSFX scripts' @gfx mirrors (FXMENET_JSFX)
     void flushParamChanges();
+    void flushParamNames();
 
     void handleConfigure (const control::Frame&);
     void handleTelemetryActive (const control::Frame&);

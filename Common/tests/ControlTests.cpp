@@ -193,6 +193,10 @@ int main()
         }
         CHECK (s2.telemetrySchema == s.telemetrySchema);
 
+        const auto renamed = ParamInfoList::fromVar (viaText (ParamInfoList { 4, s.params }.toVar()));
+        CHECK (renamed.slotId == 4 && renamed.params.size() == 1);
+        CHECK (! renamed.params.empty() && renamed.params[0].name == "Ratio" && renamed.params[0].stepTexts.size() == 3);
+
         // Buses (protocol.md 4.5), and the slot as a routing box.
         CHECK (s2.buses.empty());
         const auto oldBox = toBox (s2);   // as from an older server: one main bus each way

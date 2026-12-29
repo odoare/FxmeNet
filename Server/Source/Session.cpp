@@ -269,6 +269,7 @@ void Session::timerCallback()
     chain.refreshLatencies();
     pumpTelemetry();
     flushParamChanges();
+    flushParamNames();
 }
 
 void Session::pumpTelemetry()
@@ -358,6 +359,23 @@ void Session::flushParamChanges()
         connection->sendBinary (Type::paramChanged, 0, encode (paramChanges));
         paramChangesSent += paramChanges.size();
     }
+}
+
+/** The parameters that have another name (a preset that names its macros):
+    described again, for the client's controls and the DAW's automation. */
+void Session::flushParamNames()
+{
+    if (connection == nullptr)
+        return;
+
+    chain.forEachSlot ([this] (Chain::Slot& s)
+    {
+        if (s.names == nullptr)
+            return;
+        auto renamed = s.names->takeChanges();
+        if (! renamed.empty())
+            connection->sendJson (Type::paramInfo, 0, control::ParamInfoList { s.slotId, std::move (renamed) }.toVar());
+    });
 }
 
 //==============================================================================
@@ -478,6 +496,7 @@ void Session::handleFrame (const Frame& f, int gen)
         case Type::pluginList:
         case Type::slotReady:
         case Type::paramChanged:
+        case Type::paramInfo:
         case Type::state:
         case Type::jsfxSync:
         case Type::monitorStatus:

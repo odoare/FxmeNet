@@ -100,6 +100,7 @@ struct SlotModel
     juce::String layoutError;                 ///< the last layout change refused, and why
     juce::String error;      ///< why it is not loaded
     control::SlotReady info;
+    std::uint32_t infoVersion = 0;   ///< another one whenever `info` is replaced (PARAM_INFO included)
 
     /** Its buses for the routing: from SLOT_READY, or saved with the
         project (so the routing holds before the server answers). */
@@ -350,9 +351,32 @@ public:
                 slot->hasBox = true;
             }
             slot->info = std::move (info);
+            slot->infoVersion = ++infoCounter;
             if (! slot->loaded)
                 slot->localInfo = true;
             refreshRouting();
+        }
+        notify();
+    }
+
+    /** Some of a slot's parameters described again, the plugin having renamed
+        them: PARAM_INFO, or the local copy's in local play. Those that the
+        slot does not have are ignored. Any thread but the audio thread. */
+    void updateParamInfo (std::uint32_t slotId, const std::vector<control::ParamInfo>& params)
+    {
+        {
+            const std::lock_guard<std::mutex> l (lock);
+            auto* slot = find (slotId);
+            if (slot == nullptr)
+                return;
+            for (auto& p : params)
+                for (auto& known : slot->info.params)
+                    if (known.index == p.index)
+                    {
+                        known = p;
+                        break;
+                    }
+            slot->infoVersion = ++infoCounter;
         }
         notify();
     }
@@ -385,6 +409,7 @@ public:
                         else if (s != nullptr && f->type == control::Type::slotReady)
                         {
                             s->info = control::SlotReady::fromVar (control::fromPayload (f->payload));
+                            s->infoVersion = ++infoCounter;
                             s->box = control::toBox (s->info);
                             s->hasBox = true;
                             refreshRouting();
@@ -436,6 +461,7 @@ public:
             copy.layoutError = s.layoutError;
             copy.error = s.error;
             copy.info = s.info;
+            copy.infoVersion = s.infoVersion;
             copy.box = s.box;
             copy.hasBox = s.hasBox;
             out.push_back (std::move (copy));
@@ -1539,6 +1565,7 @@ private:
                         s->loaded = done.loaded;
                         s->error = done.error;
                         s->info = done.info;
+                        s->infoVersion = ++infoCounter;
                         if (done.loaded)
                         {
                             s->box = control::toBox (done.info);
@@ -1658,6 +1685,13 @@ private:
             return;
         }
 
+        if (f.type == control::Type::paramInfo)
+        {
+            const auto list = control::ParamInfoList::fromVar (control::fromPayload (f.payload));
+            updateParamInfo (list.slotId, list.params);
+            return;
+        }
+
         if (f.type == control::Type::paramChanged)
         {
             std::vector<control::ParamChange> changes;
@@ -1752,6 +1786,7 @@ private:
                     slot->loaded = true;
                     slot->error = {};
                     slot->info = control::SlotReady::fromVar (control::fromPayload (f->payload));
+                    slot->infoVersion = ++infoCounter;
                     slot->box = control::toBox (slot->info);
                     slot->hasBox = true;
                     refreshRouting();
@@ -1896,6 +1931,7 @@ private:
     std::vector<SlotModel> slots;
     std::uint32_t nextSlotId = 1;
     std::uint64_t paramSeq = 0;
+    std::uint32_t infoCounter = 0;   ///< SlotModel::infoVersion, with `lock` held
     bool dirty = false;
     std::atomic<bool> ready { false };
     std::vector<control::PluginEntry> catalog;

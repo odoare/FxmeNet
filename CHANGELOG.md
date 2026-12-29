@@ -19,6 +19,11 @@ tag has no section here (`.github/changelog-notes.sh`).
   every open FxmeNet window at once. A plugin's own editor shown in the
   *Parameters* tab keeps its size (it is built again at the new scale); a
   JSFX display is scaled with the rest.
+- **Parameter names that change.** When a plugin renames its parameters, as
+  Meme Player does with the macros of each preset, the automation parameters
+  in the DAW, the *Mapping* tab and the generic controls take the new names,
+  on the server and in local play. The client and the server must both be
+  updated.
 
 ## [0.5.0]
 

@@ -20,7 +20,9 @@
 #include <FxmeNet/catalog/Buses.h>
 #include <FxmeNet/control/ControlMessages.h>
 
+#include <atomic>
 #include <functional>
+#include <utility>
 #include <vector>
 
 namespace fxmenet::chain
@@ -121,5 +123,63 @@ inline control::SlotReady describeSlot (std::uint32_t slotId, juce::AudioPluginI
     ready.outputLayout = catalog::mainLayoutKey (instance, false);
     return ready;
 }
+
+//==============================================================================
+/** Tells when an instance renames its parameters, or changes their units: a
+    preset that names its macros. The plugin says that something changed, on
+    any thread, which only sets a flag; the owner asks from the message
+    thread, and only then are the names compared. (A plugin says so for many
+    other reasons, a new latency for one.) Goes before the instance. */
+class NameWatcher : private juce::AudioProcessorListener
+{
+public:
+    explicit NameWatcher (juce::AudioPluginInstance& i) : instance (i), names (read())
+    {
+        instance.addListener (this);
+    }
+
+    ~NameWatcher() override   { instance.removeListener (this); }
+
+    /** The parameters whose name or unit differ from those of the last call,
+        or of the start, described again. Only these: a VST3 made with JUCE
+        may have two thousand more, for the MIDI controllers. */
+    std::vector<control::ParamInfo> takeChanges()
+    {
+        if (! told.exchange (false))
+            return {};
+        auto now = read();
+        std::vector<control::ParamInfo> changed;
+        if (now != names)
+            for (auto& p : describeParameters (instance))
+                if ((std::size_t) p.index >= names.size() || now[(std::size_t) p.index] != names[(std::size_t) p.index])
+                    changed.push_back (std::move (p));
+        names = std::move (now);
+        return changed;
+    }
+
+private:
+    using Names = std::vector<std::pair<juce::String, juce::String>>;
+
+    Names read() const
+    {
+        Names out;
+        for (auto* p : instance.getParameters())
+            out.emplace_back (p->getName (256), p->getLabel());
+        return out;
+    }
+
+    void audioProcessorParameterChanged (juce::AudioProcessor*, int, float) override {}
+    void audioProcessorChanged (juce::AudioProcessor*, const ChangeDetails& details) override
+    {
+        if (details.parameterInfoChanged)
+            told.store (true);
+    }
+
+    juce::AudioPluginInstance& instance;
+    std::atomic<bool> told { false };
+    Names names;
+
+    JUCE_DECLARE_NON_COPYABLE (NameWatcher)
+};
 
 } // namespace fxmenet::chain

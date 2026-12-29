@@ -146,6 +146,7 @@ public:
         jassert (instance->getActiveEditor() == nullptr);   // the view goes first
         for (auto* p : instance->getParameters())
             p->removeListener (this);
+        names.reset();
         if (net != nullptr)
             net->release();
         instance->releaseResources();
@@ -207,6 +208,10 @@ public:
 
     std::uint32_t lastStateChangeCount = 0;   ///< what the processor last acted on
     bool stateReceived = false;               ///< the server's state was applied
+
+    /** The parameters renamed since the last call (chain::NameWatcher). For
+        local play: otherwise the server's instance tells them. */
+    std::vector<control::ParamInfo> takeRenamed()           { return names->takeChanges(); }
 
     //==============================================================================
     /** Plugins that are not FxmeNet-aware: the current state becomes the
@@ -321,6 +326,7 @@ private:
         touched.assign ((std::size_t) instance->getParameters().size(), 0);
         for (auto* p : instance->getParameters())
             p->addListener (this);
+        names = std::make_unique<chain::NameWatcher> (*instance);
     }
 
     void parameterValueChanged (int index, float value) override
@@ -383,6 +389,7 @@ private:
     }
 
     std::unique_ptr<juce::AudioPluginInstance> instance;
+    std::unique_ptr<chain::NameWatcher> names;
     fxme::net::INetPlugin* net = nullptr;
     std::uint32_t netAbi = 0;   ///< its getAbiVersion(): readEvents needs 2
     bool local = false;

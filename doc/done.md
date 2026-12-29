@@ -2,6 +2,21 @@
 
 Newest first. Numbers are those of `todo.md`.
 
+## 2026-12-29
+
+- Parameter names follow the plugin (not a todo item; asked for M.E.M.E.'s
+  players, whose presets name their macros). New message `PARAM_INFO` (36),
+  `chain::NameWatcher` on the server's instance and on the shadow in local
+  play, `SlotModel::infoVersion`; see `architecture.md` and `protocol.md` 4.4.
+  Only the renamed parameters are sent: Meme FX Player has 2113, most of them
+  JUCE's MIDI controllers.
+  Checked with the plugin's processor (no DAW), a server process on the same
+  machine and the VST3 of Meme FX Player: names in the pool about 40 ms after
+  the preset, the host told once per preset, nothing sent when the names are
+  the same, pool values unchanged, a saved project opened with the right
+  names, three presets in a row end on the last, local play and back.
+  Not checked: a real DAW, two machines, the panels on screen.
+
 ## 2026-12-19
 
 - GUI size (not a todo item; the same feature as the other FX-Mechanics

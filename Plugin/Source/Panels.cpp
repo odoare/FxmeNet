@@ -462,7 +462,7 @@ void ParameterPanel::showGeneric (const client::SlotModel* slot)
     const bool local = processor.isPlayingLocal();
     const auto localProblem = slot != nullptr && local ? processor.getLocalProblem (id) : juce::String();
     if (slot != nullptr)
-        signature << (int) id << (FxmeNetAudioProcessor::isDescribed (*slot) ? "L" : "-") << (int) slot->info.params.size() << localProblem;
+        signature << (int) id << (FxmeNetAudioProcessor::isDescribed (*slot) ? "L" : "-") << (int) slot->info.params.size() << "v" << (int) slot->infoVersion << localProblem;
 
     if (id != shownSlot || signature != shownSignature)
     {

@@ -61,6 +61,7 @@ enum class Type : std::uint16_t
     stateGet        = 33,
     state           = 34,
     slotEvents      = 35,   ///< a mirror's events for the slot's instance, no reply
+    paramInfo       = 36,   ///< some of a slot's parameters described again: their names changed
     telemetryActive = 40,
     // JSFX scripts' @gfx display (Common/FxmeNet/jsfx/JsfxSync.h).
     jsfxSubscribe   = 41,

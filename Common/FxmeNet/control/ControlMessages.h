@@ -387,6 +387,35 @@ struct ParamInfo
     }
 };
 
+/** PARAM_INFO: the parameters of a slot that the plugin renamed (a preset
+    that names its macros), described again. The others are as they were. */
+struct ParamInfoList
+{
+    std::uint32_t slotId = 0;
+    std::vector<ParamInfo> params;
+
+    juce::var toVar() const
+    {
+        juce::Array<juce::var> a;
+        for (auto& p : params)
+            a.add (p.toVar());
+        auto* o = new juce::DynamicObject();
+        o->setProperty ("slotId", (int) slotId);
+        o->setProperty ("params", a);
+        return o;
+    }
+
+    static ParamInfoList fromVar (const juce::var& v)
+    {
+        ParamInfoList l;
+        l.slotId = (std::uint32_t) (int) v["slotId"];
+        if (auto* a = v["params"].getArray())
+            for (auto& p : *a)
+                l.params.push_back (ParamInfo::fromVar (p));
+        return l;
+    }
+};
+
 /** One of a plugin's buses (in SLOT_READY), in the plugin's order: its
     channel count is its full width, enabled or not, so that the routing's
     channel numbers do not move when a bus is enabled. */

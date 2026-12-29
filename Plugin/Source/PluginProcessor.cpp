@@ -393,14 +393,15 @@ void FxmeNetAudioProcessor::applyServerParameterChanges()
 
 /** Keeps the pool in step with the chain: mappings of removed slots cleared,
     a newly loaded slot's parameters mapped to free pool entries, names and
-    values taken from each slot once it is loaded. */
+    values taken from each slot once it is loaded, and the names again when
+    the plugin changes them. */
 void FxmeNetAudioProcessor::followChain()
 {
     const auto slots = engine.getSlotInfos();
 
     juce::String signature;
     for (auto& s : slots)
-        signature << (int) s.slotId << (isDescribed (s) ? "L" : "-") << ";";
+        signature << (int) s.slotId << (isDescribed (s) ? "L" : "-") << (int) s.infoVersion << ";";
     if (signature == lastSlotsSignature)
         return;
     lastSlotsSignature = signature;
@@ -455,9 +456,13 @@ void FxmeNetAudioProcessor::followChain()
 
         for (auto& s : slots)
         {
-            if (! isDescribed (s) || syncedSlots.count (s.slotId) != 0)
+            if (! isDescribed (s))
                 continue;
-            syncedSlots.insert (s.slotId);
+            const auto synced = syncedSlots.find (s.slotId);
+            const bool isNew = synced == syncedSlots.end();
+            if (! isNew && synced->second == s.infoVersion)
+                continue;
+            syncedSlots[s.slotId] = s.infoVersion;
 
             for (int i = 0; i < poolSize; ++i)
             {
@@ -468,8 +473,8 @@ void FxmeNetAudioProcessor::followChain()
                     if ((std::uint32_t) p.index == m.paramIndex)
                     {
                         pool[(std::size_t) i]->describe (s.name, &p);
-                        const auto it = s.params.find (m.paramIndex);
-                        values.push_back ({ i, it != s.params.end() ? it->second.value : p.value });
+                        if (isNew)   // else the pool follows its values already
+                            values.push_back ({ i, ClientEngine::currentValue (s, p) });
                         infoChanged = true;
                         break;
                     }
@@ -477,7 +482,7 @@ void FxmeNetAudioProcessor::followChain()
         }
 
         for (auto it = syncedSlots.begin(); it != syncedSlots.end();)
-            it = loaded.count (*it) == 0 ? syncedSlots.erase (it) : std::next (it);
+            it = loaded.count (it->first) == 0 ? syncedSlots.erase (it) : std::next (it);
     }
 
     for (auto [i, v] : values)
@@ -1884,6 +1889,9 @@ void FxmeNetAudioProcessor::syncLocal()
 
         for (auto& [index, v] : slot.params)
             shadow->setQuietly ((int) index, v.value);
+
+        if (const auto renamed = shadow->takeRenamed(); ! renamed.empty())
+            engine.updateParamInfo (slot.slotId, renamed);
 
         if (shadow->wantsMainLayouts (slot.inputLayout, slot.outputLayout))
             widthChanges.push_back (slot.slotId);

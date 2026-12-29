@@ -389,7 +389,8 @@ private:
     /** With mappingLock held: a free entry, never used if possible; -1 when
         none is free. */
     int pickFreePool() const;
-    std::set<std::uint32_t> syncedSlots;   ///< loaded slots whose values the pool shows
+    std::map<std::uint32_t, std::uint32_t> syncedSlots;   ///< loaded slots whose values the pool shows, and the
+                                                          ///< SlotModel::infoVersion its names come from
     juce::String lastSlotsSignature;
 
     std::mutex serverChangesLock;

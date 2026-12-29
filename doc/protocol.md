@@ -103,6 +103,7 @@ state and parameter batches are binary.
 | 32 | `STATE_SET` | client | binary: slotId, state blob |
 | 33 | `STATE_GET` / 34 `STATE` | client / server | as `STATE_SET`, with an empty blob / slotId + blob |
 | 35 | `SLOT_EVENTS` | client | binary: slotId, blob (u32 length + bytes): what the slot's mirror returned from `INetPlugin::readEvents`, for the instance's `writeEvents` (added 2026-11-27) |
+| 36 | `PARAM_INFO` | server | JSON: slotId, `params`: the parameters that the plugin renamed, described again as in `SLOT_READY` (section 4.4; added 2026-12-29) |
 | 40 | `TELEMETRY_ACTIVE` | client | binary: slotId, u8 on (the slot's editor opened or closed) |
 | 50 | `MONITOR_STATUS` | monitor / server | JSON: `logSince`, `catalogRevision` / the status (section 4.7) |
 | 51 | `MONITOR_PATHS` | monitor | JSON: `paths` (the saved plugin folders), `useDefaultPaths` |
@@ -155,6 +156,11 @@ A parameter may also carry `rangeMin`, `rangeMax` and `rangeStep` (added
 2026-11-12): its values in the plugin's own units, linear over the
 normalised range. JSFX sliders have them; the generic editor then shows
 real values.
+
+A plugin may rename its parameters while it runs: a preset of Meme Player
+names its macros. The server then sends `PARAM_INFO`, unasked, with only the
+parameters whose name or label changed; the client replaces those it knows by
+their index. Their number never changes this way.
 
 ### 4.4b JSFX scripts
 
